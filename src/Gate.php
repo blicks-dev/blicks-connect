@@ -29,6 +29,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Gate {
 
+	/** Depth of internal REST calls made by an ability, which the route fence lets through. */
+	private static int $internal = 0;
+
+	/**
+	 * Run a core REST request from inside an ability. The request runs as the connection's account,
+	 * with core's own capability checks; only the fence that keeps a connection on the MCP route is
+	 * lifted, and only for this call. The ability has already checked the connection's area.
+	 */
+	public static function internal( \WP_REST_Request $request ): \WP_REST_Response {
+		++self::$internal;
+
+		try {
+			return rest_do_request( $request );
+		} finally {
+			--self::$internal;
+		}
+	}
+
 	public static function register(): void {
 		add_action( 'wp_authenticate_application_password_errors', [ self::class, 'limitSignIn' ], 10, 3 );
 		add_filter( 'rest_pre_dispatch', [ self::class, 'limitRoutes' ], PHP_INT_MAX, 3 );
@@ -118,7 +136,7 @@ final class Gate {
 	 * @return mixed
 	 */
 	public static function limitRoutes( mixed $result, mixed $server, mixed $request ): mixed {
-		if ( ! $request instanceof \WP_REST_Request || null === self::current() ) {
+		if ( self::$internal > 0 || ! $request instanceof \WP_REST_Request || null === self::current() ) {
 			return $result;
 		}
 

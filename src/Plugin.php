@@ -30,6 +30,13 @@ final class Plugin {
 		Audit::register();
 		Gate::register();
 		Abilities\SiteInfo::define();
+		Abilities\Site::define();
+		Abilities\Content::define();
+		Abilities\Design::define();
+		Abilities\Media::define();
+		Abilities\Menus::define();
+		Abilities\Previews::define();
+		Abilities\Previews::register();
 		Abilities\Registry::register();
 		Mcp\Server::register();
 		OAuth\Endpoints::register();

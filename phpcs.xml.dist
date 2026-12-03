@@ -85,4 +85,8 @@
 
 	<!-- Runtime compatibility with the declared PHP floor. -->
 	<rule ref="PHPCompatibilityWP"/>
+	<!-- Every ability's run callback takes ( $input, $connection ); many need only one. -->
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>src/Abilities/*</exclude-pattern>
+	</rule>
 </ruleset>

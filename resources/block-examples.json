@@ -1,0 +1,180 @@
+{
+	"wordpress": "7.1.5",
+	"examples": [
+		{
+			"name": "paragraph",
+			"block": "core/paragraph",
+			"markup": "<!-- wp:paragraph -->\n<p>A plain paragraph with a <a href=\"https://example.com\">link</a> and <strong>bold</strong> text.</p>\n<!-- /wp:paragraph -->"
+		},
+		{
+			"name": "paragraph-styled",
+			"block": "core/paragraph",
+			"markup": "<!-- wp:paragraph {\"style\":{\"typography\":{\"textAlign\":\"center\"}},\"textColor\":\"contrast\",\"fontSize\":\"large\"} -->\n<p class=\"has-text-align-center has-contrast-color has-text-color has-large-font-size\">Centred, large, coloured text.</p>\n<!-- /wp:paragraph -->"
+		},
+		{
+			"name": "heading-h1",
+			"block": "core/heading",
+			"markup": "<!-- wp:heading {\"level\":1} -->\n<h1 class=\"wp-block-heading\">Page title</h1>\n<!-- /wp:heading -->"
+		},
+		{
+			"name": "heading-h2-centred",
+			"block": "core/heading",
+			"markup": "<!-- wp:heading {\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<h2 class=\"wp-block-heading has-text-align-center\">Section title</h2>\n<!-- /wp:heading -->"
+		},
+		{
+			"name": "buttons-one",
+			"block": "core/buttons",
+			"markup": "<!-- wp:buttons -->\n<div class=\"wp-block-buttons\"><!-- wp:button -->\n<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"/contact\">Get started</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons -->"
+		},
+		{
+			"name": "buttons-two-centred",
+			"block": "core/buttons",
+			"markup": "<!-- wp:buttons {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"}} -->\n<div class=\"wp-block-buttons\"><!-- wp:button {\"backgroundColor\":\"contrast\",\"textColor\":\"base\"} -->\n<div class=\"wp-block-button\"><a class=\"wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background wp-element-button\" href=\"/start\">Primary</a></div>\n<!-- /wp:button -->\n\n<!-- wp:button {\"className\":\"is-style-outline\"} -->\n<div class=\"wp-block-button is-style-outline\"><a class=\"wp-block-button__link wp-element-button\" href=\"/more\">Secondary</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons -->"
+		},
+		{
+			"name": "image",
+			"block": "core/image",
+			"markup": "<!-- wp:image {\"sizeSlug\":\"large\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Describe the image\"/></figure>\n<!-- /wp:image -->"
+		},
+		{
+			"name": "image-caption-rounded",
+			"block": "core/image",
+			"markup": "<!-- wp:image {\"sizeSlug\":\"large\",\"style\":{\"border\":{\"radius\":\"12px\"}}} -->\n<figure class=\"wp-block-image size-large has-custom-border\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Describe the image\" style=\"border-radius:12px\"/><figcaption class=\"wp-element-caption\">A caption</figcaption></figure>\n<!-- /wp:image -->"
+		},
+		{
+			"name": "image-linked",
+			"block": "core/image",
+			"markup": "<!-- wp:image {\"linkDestination\":\"custom\"} -->\n<figure class=\"wp-block-image\"><a href=\"https://example.com\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Describe the image\"/></a></figure>\n<!-- /wp:image -->"
+		},
+		{
+			"name": "cover-image",
+			"block": "core/cover",
+			"markup": "<!-- wp:cover {\"url\":\"https://images.example.com/photo.jpg\",\"dimRatio\":50,\"minHeight\":600,\"minHeightUnit\":\"px\",\"align\":\"full\"} -->\n<div class=\"wp-block-cover alignfull\" style=\"min-height:600px\"><img class=\"wp-block-cover__image-background\" alt=\"\" src=\"https://images.example.com/photo.jpg\" data-object-fit=\"cover\"/><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:heading {\"level\":1,\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<h1 class=\"wp-block-heading has-text-align-center\">Hero headline</h1>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph {\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<p class=\"has-text-align-center\">A short line under the headline.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:buttons {\"layout\":{\"type\":\"flex\",\"justifyContent\":\"center\"}} -->\n<div class=\"wp-block-buttons\"><!-- wp:button -->\n<div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\" href=\"/book\">Book now</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons --></div></div>\n<!-- /wp:cover -->"
+		},
+		{
+			"name": "cover-colour",
+			"block": "core/cover",
+			"markup": "<!-- wp:cover {\"overlayColor\":\"contrast\",\"minHeight\":400,\"minHeightUnit\":\"px\"} -->\n<div class=\"wp-block-cover\" style=\"min-height:400px\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-contrast-background-color has-background-dim-100 has-background-dim\"></span><div class=\"wp-block-cover__inner-container\"><!-- wp:heading {\"style\":{\"typography\":{\"textAlign\":\"center\"}}} -->\n<h2 class=\"wp-block-heading has-text-align-center\">On a colour background</h2>\n<!-- /wp:heading --></div></div>\n<!-- /wp:cover -->"
+		},
+		{
+			"name": "group-section",
+			"block": "core/group",
+			"markup": "<!-- wp:group {\"tagName\":\"section\",\"align\":\"full\",\"style\":{\"spacing\":{\"padding\":{\"top\":\"var:preset|spacing|60\",\"bottom\":\"var:preset|spacing|60\",\"left\":\"var:preset|spacing|40\",\"right\":\"var:preset|spacing|40\"}}},\"backgroundColor\":\"base-2\",\"layout\":{\"type\":\"constrained\"}} -->\n<section class=\"wp-block-group alignfull has-base-2-background-color has-background\" style=\"padding-top:var(--wp--preset--spacing--60);padding-right:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--60);padding-left:var(--wp--preset--spacing--40)\"><!-- wp:heading -->\n<h2 class=\"wp-block-heading\">A section</h2>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Content inside a full-width section with padding from the spacing scale.</p>\n<!-- /wp:paragraph --></section>\n<!-- /wp:group -->"
+		},
+		{
+			"name": "group-row",
+			"block": "core/group",
+			"markup": "<!-- wp:group {\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\",\"justifyContent\":\"space-between\"}} -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Left</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Right</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->"
+		},
+		{
+			"name": "group-grid",
+			"block": "core/group",
+			"markup": "<!-- wp:group {\"layout\":{\"type\":\"grid\",\"columnCount\":3}} -->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>One</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Two</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Three</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->"
+		},
+		{
+			"name": "columns-two",
+			"block": "core/columns",
+			"markup": "<!-- wp:columns -->\n<div class=\"wp-block-columns\"><!-- wp:column -->\n<div class=\"wp-block-column\"><!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Left column</h3>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Text.</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column -->\n\n<!-- wp:column -->\n<div class=\"wp-block-column\"><!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Describe the image\"/></figure>\n<!-- /wp:image --></div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->"
+		},
+		{
+			"name": "columns-three-widths",
+			"block": "core/columns",
+			"markup": "<!-- wp:columns {\"verticalAlignment\":\"center\"} -->\n<div class=\"wp-block-columns are-vertically-aligned-center\"><!-- wp:column {\"verticalAlignment\":\"center\",\"width\":\"25%\"} -->\n<div class=\"wp-block-column is-vertically-aligned-center\" style=\"flex-basis:25%\"><!-- wp:paragraph -->\n<p>Narrow</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column -->\n\n<!-- wp:column {\"verticalAlignment\":\"center\",\"width\":\"50%\"} -->\n<div class=\"wp-block-column is-vertically-aligned-center\" style=\"flex-basis:50%\"><!-- wp:paragraph -->\n<p>Wide</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column -->\n\n<!-- wp:column {\"verticalAlignment\":\"center\",\"width\":\"25%\"} -->\n<div class=\"wp-block-column is-vertically-aligned-center\" style=\"flex-basis:25%\"><!-- wp:paragraph -->\n<p>Narrow</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->"
+		},
+		{
+			"name": "list",
+			"block": "core/list",
+			"markup": "<!-- wp:list -->\n<ul class=\"wp-block-list\"><!-- wp:list-item -->\n<li>First item</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>Second item</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->"
+		},
+		{
+			"name": "list-ordered",
+			"block": "core/list",
+			"markup": "<!-- wp:list {\"ordered\":true} -->\n<ol class=\"wp-block-list\"><!-- wp:list-item -->\n<li>Step one</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>Step two</li>\n<!-- /wp:list-item --></ol>\n<!-- /wp:list -->"
+		},
+		{
+			"name": "quote",
+			"block": "core/quote",
+			"markup": "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\"><!-- wp:paragraph -->\n<p>A memorable thing someone said.</p>\n<!-- /wp:paragraph --><cite>A. Person</cite></blockquote>\n<!-- /wp:quote -->"
+		},
+		{
+			"name": "pullquote",
+			"block": "core/pullquote",
+			"markup": "<!-- wp:pullquote -->\n<figure class=\"wp-block-pullquote\"><blockquote><p>A pulled-out quote.</p><cite>Source</cite></blockquote></figure>\n<!-- /wp:pullquote -->"
+		},
+		{
+			"name": "separator",
+			"block": "core/separator",
+			"markup": "<!-- wp:separator -->\n<hr class=\"wp-block-separator has-alpha-channel-opacity\"/>\n<!-- /wp:separator -->"
+		},
+		{
+			"name": "spacer",
+			"block": "core/spacer",
+			"markup": "<!-- wp:spacer {\"height\":\"48px\"} -->\n<div style=\"height:48px\" aria-hidden=\"true\" class=\"wp-block-spacer\"></div>\n<!-- /wp:spacer -->"
+		},
+		{
+			"name": "media-text",
+			"block": "core/media-text",
+			"markup": "<!-- wp:media-text {\"mediaType\":\"image\"} -->\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Describe the image\"/></figure><div class=\"wp-block-media-text__content\"><!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">Beside an image</h3>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Text next to the media.</p>\n<!-- /wp:paragraph --></div></div>\n<!-- /wp:media-text -->"
+		},
+		{
+			"name": "details",
+			"block": "core/details",
+			"markup": "<!-- wp:details -->\n<details class=\"wp-block-details\"><summary>A question?</summary><!-- wp:paragraph -->\n<p>The answer.</p>\n<!-- /wp:paragraph --></details>\n<!-- /wp:details -->"
+		},
+		{
+			"name": "table",
+			"block": "core/table",
+			"markup": "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table class=\"has-fixed-layout\"><thead><tr><th>Plan</th><th>Price</th></tr></thead><tbody><tr><td>Basic</td><td>$10</td></tr></tbody></table></figure>\n<!-- /wp:table -->"
+		},
+		{
+			"name": "gallery",
+			"block": "core/gallery",
+			"markup": "<!-- wp:gallery {\"columns\":2,\"linkTo\":\"none\"} -->\n<figure class=\"wp-block-gallery has-nested-images columns-2 is-cropped\"><!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"https://images.example.com/photo.jpg\" alt=\"First\"/></figure>\n<!-- /wp:image -->\n\n<!-- wp:image -->\n<figure class=\"wp-block-image\"><img src=\"https://images.example.com/photo.jpg\" alt=\"Second\"/></figure>\n<!-- /wp:image --></figure>\n<!-- /wp:gallery -->"
+		},
+		{
+			"name": "embed-youtube",
+			"block": "core/embed",
+			"markup": "<!-- wp:embed {\"url\":\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\"type\":\"video\",\"providerNameSlug\":\"youtube\",\"responsive\":true,\"className\":\"wp-embed-aspect-16-9 wp-has-aspect-ratio\"} -->\n<figure class=\"wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube wp-embed-aspect-16-9 wp-has-aspect-ratio\"><div class=\"wp-block-embed__wrapper\">\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n</div></figure>\n<!-- /wp:embed -->"
+		},
+		{
+			"name": "social-links",
+			"block": "core/social-links",
+			"markup": "<!-- wp:social-links -->\n<ul class=\"wp-block-social-links\"><!-- wp:social-link {\"url\":\"https://instagram.com/example\",\"service\":\"instagram\"} /-->\n\n<!-- wp:social-link {\"url\":\"https://x.com/example\",\"service\":\"x\"} /--></ul>\n<!-- /wp:social-links -->"
+		},
+		{
+			"name": "navigation-menu",
+			"block": "core/navigation",
+			"markup": "<!-- wp:navigation {\"ref\":123} /-->"
+		},
+		{
+			"name": "navigation-links",
+			"block": "core/navigation-link",
+			"markup": "<!-- wp:navigation-link {\"label\":\"About\",\"url\":\"/about\",\"kind\":\"custom\"} /-->"
+		},
+		{
+			"name": "navigation-submenu",
+			"block": "core/navigation-submenu",
+			"markup": "<!-- wp:navigation-submenu {\"label\":\"Services\",\"url\":\"/services\",\"kind\":\"custom\"} -->\n<!-- wp:navigation-link {\"label\":\"Design\",\"url\":\"/services/design\",\"kind\":\"custom\"} /-->\n<!-- /wp:navigation-submenu -->"
+		},
+		{
+			"name": "site-title",
+			"block": "core/site-title",
+			"markup": "<!-- wp:site-title {\"level\":0} /-->"
+		},
+		{
+			"name": "site-logo",
+			"block": "core/site-logo",
+			"markup": "<!-- wp:site-logo {\"width\":120} /-->"
+		},
+		{
+			"name": "query-posts",
+			"block": "core/query",
+			"markup": "<!-- wp:query {\"queryId\":1,\"query\":{\"perPage\":3,\"pages\":0,\"offset\":0,\"postType\":\"post\",\"order\":\"desc\",\"orderBy\":\"date\",\"inherit\":false}} -->\n<div class=\"wp-block-query\"><!-- wp:post-template {\"layout\":{\"type\":\"grid\",\"columnCount\":3}} -->\n<!-- wp:post-featured-image {\"isLink\":true,\"aspectRatio\":\"4/3\"} /-->\n\n<!-- wp:post-title {\"level\":3,\"isLink\":true} /-->\n\n<!-- wp:post-excerpt /-->\n<!-- /wp:post-template --></div>\n<!-- /wp:query -->"
+		},
+		{
+			"name": "html",
+			"block": "core/html",
+			"markup": "<!-- wp:html /-->"
+		}
+	]
+}
