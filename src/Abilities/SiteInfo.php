@@ -71,6 +71,7 @@ final class SiteInfo {
 			],
 			'connection' => [
 				'name'      => $connection->name,
+				'account'   => (string) wp_get_current_user()->display_name,
 				'expires'   => $connection->expires > 0 ? gmdate( 'c', $connection->expires ) : null,
 				'areas'     => $areas,
 				'postTypes' => $connection->profile->postTypes(),

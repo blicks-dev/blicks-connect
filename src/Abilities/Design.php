@@ -132,6 +132,7 @@ final class Design {
 			foreach ( $data as $item ) {
 				$items[] = [
 					'id'      => $item['id'] ?? '',
+					'postId'  => (int) ( $item['wp_id'] ?? 0 ),
 					'kind'    => $kind,
 					'slug'    => $item['slug'] ?? '',
 					'title'   => $item['title']['rendered'] ?? ( $item['title']['raw'] ?? '' ),
@@ -160,6 +161,8 @@ final class Design {
 
 		return [
 			'id'      => $item['id'] ?? '',
+			'postId'  => (int) ( $item['wp_id'] ?? 0 ),
+			'slug'    => $item['slug'] ?? '',
 			'title'   => $item['title']['raw'] ?? '',
 			'area'    => $item['area'] ?? null,
 			'changed' => 'custom' === ( $item['source'] ?? '' ),
@@ -196,6 +199,7 @@ final class Design {
 
 		return [
 			'id'         => $item['id'] ?? '',
+			'postId'     => (int) ( $item['wp_id'] ?? 0 ),
 			'revisionId' => $revision,
 			'blocks'     => $checked['blocks'],
 		];
