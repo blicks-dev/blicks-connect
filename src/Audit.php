@@ -115,10 +115,10 @@ final class Audit {
 		$table = self::table();
 		$limit = max( 1, min( 500, $limit ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table; the name is not user input.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- The plugin's own table.
 		$rows = '' === $connectionId
-			? $wpdb->get_results( $wpdb->prepare( "SELECT created, connection_id, user_id, ability, outcome, detail, duration_ms FROM {$table} ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A )
-			: $wpdb->get_results( $wpdb->prepare( "SELECT created, connection_id, user_id, ability, outcome, detail, duration_ms FROM {$table} WHERE connection_id = %s ORDER BY id DESC LIMIT %d", $connectionId, $limit ), ARRAY_A );
+			? $wpdb->get_results( $wpdb->prepare( 'SELECT created, connection_id, user_id, ability, outcome, detail, duration_ms FROM %i ORDER BY id DESC LIMIT %d', $table, $limit ), ARRAY_A )
+			: $wpdb->get_results( $wpdb->prepare( 'SELECT created, connection_id, user_id, ability, outcome, detail, duration_ms FROM %i WHERE connection_id = %s ORDER BY id DESC LIMIT %d', $table, $connectionId, $limit ), ARRAY_A );
 		// phpcs:enable
 
 		$out = [];
@@ -145,8 +145,8 @@ final class Audit {
 		$table = self::table();
 		$before = gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created < %s", $before ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The plugin's own table.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created < %s', $table, $before ) );
 	}
 
 	/** Remove the table and the schema marker. For uninstall only. */
@@ -155,8 +155,8 @@ final class Audit {
 
 		$table = self::table();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall removes the plugin's own table.
-		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Uninstall removes the plugin's own table.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 		delete_option( self::SCHEMA_OPTION );
 		wp_clear_scheduled_hook( self::CRON );
 	}

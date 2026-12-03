@@ -75,7 +75,7 @@ final class Server {
 
 	/** @param mixed $adapter */
 	public static function create( $adapter ): void {
-		if ( ! is_object( $adapter ) || ! method_exists( $adapter, 'create_server' ) ) {
+		if ( ! is_object( $adapter ) || ! method_exists( $adapter, 'create_server' ) || ! self::signatureFits( $adapter ) ) {
 			return;
 		}
 
@@ -87,13 +87,31 @@ final class Server {
 			__( 'This WordPress site, limited to what the site owner allowed this connection.', 'blicks-connect' ),
 			defined( 'BLICKS_CONNECT_VERSION' ) ? BLICKS_CONNECT_VERSION : '0.0.0',
 			[ \WP\MCP\Transport\HttpTransport::class ],
-			\WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler::class,
+			defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ? \WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler::class : \WP\MCP\Infrastructure\ErrorHandling\NullMcpErrorHandler::class,
 			Observer::class,
 			Registry::names(),
 			[],
 			[],
 			[ Gate::class, 'mayUseEndpoint' ]
 		);
+	}
+
+	/**
+	 * Does the loaded adapter take the arguments this plugin passes, in this order?
+	 *
+	 * Another plugin may load a different adapter version first. The thirteenth argument is the
+	 * permission check that keeps the endpoint to connections only; an adapter that would drop or
+	 * misread it must not get a server at all.
+	 */
+	private static function signatureFits( object $adapter ): bool {
+		try {
+			$params = ( new \ReflectionMethod( $adapter, 'create_server' ) )->getParameters();
+		} catch ( \ReflectionException ) {
+			return false;
+		}
+
+		return isset( $params[12] ) && 'transport_permission_callback' === $params[12]->getName()
+			&& 'error_handler' === $params[7]->getName() && 'tools' === $params[9]->getName();
 	}
 
 	/**

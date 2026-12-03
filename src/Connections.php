@@ -154,13 +154,28 @@ final class Connections {
 	/**
 	 * Remember when a connection was last used. At most once a minute per connection, so a busy
 	 * agent does not rewrite the option on every call.
+	 *
+	 * The copy this request signed in with may be stale by the time the call ends: the owner may
+	 * have revoked or paused the connection meanwhile. So the record is read again, uncached, and
+	 * only its last-used time changes; a connection that is gone stays gone.
 	 */
 	public static function touch( Connection $connection ): void {
 		$now = time();
 
-		if ( $now - $connection->lastUsed >= MINUTE_IN_SECONDS ) {
-			self::save( $connection->with( lastUsed: $now ) );
+		if ( $now - $connection->lastUsed < MINUTE_IN_SECONDS ) {
+			return;
 		}
+
+		wp_cache_delete( self::OPTION, 'options' );
+		$all = self::all();
+		$current = $all[ $connection->id ] ?? null;
+
+		if ( null === $current ) {
+			return;
+		}
+
+		$all[ $connection->id ] = $current->with( lastUsed: $now );
+		self::write( $all );
 	}
 
 	/** @param array<string, Connection> $all */

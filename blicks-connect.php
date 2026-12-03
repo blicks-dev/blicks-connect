@@ -8,7 +8,6 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       blicks-connect
- * Domain Path:       /languages
  * Requires at least: 6.9
  * Requires PHP:      8.1
  *
@@ -27,5 +26,11 @@ define( 'BLICKS_CONNECT_FILE', __FILE__ );
 require_once __DIR__ . '/vendor/autoload_packages.php';
 
 register_activation_hook( __FILE__, [ BlicksConnect\Audit::class, 'install' ] );
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		wp_clear_scheduled_hook( BlicksConnect\Audit::CRON );
+	}
+);
 
 BlicksConnect\Plugin::boot();

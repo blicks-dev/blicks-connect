@@ -29,6 +29,9 @@ final class Clients {
 
 	public const OPTION = 'blicks_connect_oauth_clients';
 	private const MAX = 200;
+
+	/** Registrations one address may make in an hour. */
+	private const PER_ADDRESS = 20;
 	private const MAX_REDIRECTS = 10;
 	private const UNUSED_TTL = DAY_IN_SECONDS;
 
@@ -83,6 +86,18 @@ final class Clients {
 
 		$name = is_string( $request['client_name'] ?? null ) ? sanitize_text_field( $request['client_name'] ) : '';
 		$name = '' !== $name ? mb_substr( $name, 0, 80 ) : __( 'Unnamed app', 'blicks-connect' );
+
+		// At most PER_ADDRESS registrations an hour from one address, so one sender cannot fill
+		// every waiting slot and block other apps.
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$throttle = 'blicks_connect_reg_' . md5( $address );
+		$recent = (int) get_transient( $throttle );
+
+		if ( $recent >= self::PER_ADDRESS ) {
+			return self::error( 'temporarily_unavailable', __( 'Too many apps registered from this address. Try again in an hour.', 'blicks-connect' ), 429 );
+		}
+
+		set_transient( $throttle, $recent + 1, HOUR_IN_SECONDS );
 
 		$all = self::pruned( self::all() );
 

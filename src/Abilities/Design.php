@@ -221,6 +221,11 @@ final class Design {
 
 		$body = [ 'styles' => (array) ( $input['styles'] ?? [] ) ];
 
+		// Custom CSS is not a design token: a connection may change styles, never add code.
+		if ( self::hasCss( $body['styles'] ) || self::hasCss( (array) ( $input['settings'] ?? [] ) ) ) {
+			return new WP_Error( 'blicks_connect_css', __( 'Custom CSS cannot be changed through Blicks Connect. Leave out every "css" key; the site owner can add CSS in the Site Editor.', 'blicks-connect' ), [ 'status' => 400 ] );
+		}
+
 		if ( isset( $input['settings'] ) ) {
 			$body['settings'] = (array) $input['settings'];
 		}
@@ -236,6 +241,17 @@ final class Design {
 			'id'         => $id,
 			'revisionId' => $revision,
 		];
+	}
+
+	/** Is there a `css` key anywhere in this theme.json-shaped array? */
+	private static function hasCss( array $tree ): bool {
+		foreach ( $tree as $key => $value ) {
+			if ( 'css' === $key || ( is_array( $value ) && self::hasCss( $value ) ) || ( is_object( $value ) && self::hasCss( (array) $value ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** @return string|WP_Error The REST route for the template or part named in the input. */
@@ -256,7 +272,7 @@ final class Design {
 		return self::KINDS[ $kind ] . '/' . $id;
 	}
 
-	private static function requireBlockTheme(): true|WP_Error {
+	private static function requireBlockTheme(): bool|WP_Error {
 		return wp_is_block_theme() ? true : new WP_Error( 'blicks_connect_classic_theme', __( 'The active theme is a classic theme: it has no templates or global styles to edit.', 'blicks-connect' ), [ 'status' => 400 ] );
 	}
 }

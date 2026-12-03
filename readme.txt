@@ -16,7 +16,7 @@ One MCP endpoint for your whole site. Connect an AI app and choose exactly what 
 
 Blicks Connect gives AI apps (Claude, ChatGPT, Cursor and any other MCP client) one endpoint for your site, and gives you one screen to decide what each app may do.
 
-* **Access areas per connection.** Content, Site design, Menus, Media and Settings, each off, read or write. Content can be limited to drafts only, to certain post types, or to a list of posts.
+* **Access areas per connection.** Content, Site design, Menus and Media, each off, read or write. Content can be limited to drafts only, to certain post types, or to a list of posts.
 * **Never more than its account.** Every connection acts as a WordPress account you choose, and can never do more than that account can.
 * **Never the dangerous parts.** Plugins, themes, users and file editing are not areas and cannot be given to any connection.
 * **Expiry, pause and revoke.** Connections expire after 30 days by default. Pause one at any time, or revoke it and its password is deleted.
@@ -35,7 +35,19 @@ Built on WordPress's own Abilities API and the official MCP Adapter.
 
 = Does it need Blicks? =
 
-No. It works with any block theme. Blicks adds more design tools when it is installed.
+No. It works with any block theme, and content and media work with classic themes too. Templates, template parts and global styles need a block theme.
+
+= How does an app sign in? =
+
+Two ways. Paste the connection's password into the app's MCP config, or let an app that supports MCP sign-in (OAuth 2.1 with PKCE) ask for access: you approve it on your own site, choosing the account and access areas, and can revoke it like any other connection.
+
+= Does it send my site's data anywhere? =
+
+No. The plugin makes no calls of its own to outside services. It answers the apps you connect, with what each connection may see. The one outgoing request is Media → upload from URL, when a connection with media upload access asks for an image: the site downloads that image from the address given. Addresses on private networks are refused.
+
+= Can an app open the editor signed in? =
+
+Not unless you allow it. Editor sign-in links are off by default; a developer can turn them on with the `blicks_connect_editor_links` filter. A link works once, within 60 seconds, for one post the connection can already edit as a draft.
 
 = Can a connection use the rest of the REST API? =
 

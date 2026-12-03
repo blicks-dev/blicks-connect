@@ -37,7 +37,6 @@ final class Areas {
 		'design'   => [ 'off', 'read', 'write' ],
 		'menus'    => [ 'off', 'read', 'write' ],
 		'media'    => [ 'off', 'read', 'upload' ],
-		'settings' => [ 'off', 'read', 'write' ],
 	];
 
 	/**
@@ -86,7 +85,6 @@ final class Areas {
 			'design'   => __( 'Site design', 'blicks-connect' ),
 			'menus'    => __( 'Menus', 'blicks-connect' ),
 			'media'    => __( 'Media', 'blicks-connect' ),
-			'settings' => __( 'Settings', 'blicks-connect' ),
 			default    => $slug,
 		};
 	}

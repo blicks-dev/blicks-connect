@@ -9,3 +9,6 @@
 /README.md
 .distignore
 .gitignore
+/.omc
+/dist
+/.phpunit.result.cache

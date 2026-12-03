@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use BlicksConnect\Connection;
+use BlicksConnect\Connections;
 use WP_Post;
 
 /**
@@ -61,23 +63,23 @@ final class EditorLink {
 		return true === apply_filters( 'blicks_connect_editor_links', false );
 	}
 
-	/** `<user>.<post>.<expiry>.<hmac>` */
-	public static function sign( int $userId, int $postId, int $expires ): string {
-		$payload = $userId . '.' . $postId . '.' . $expires;
+	/** `<connection>.<user>.<post>.<expiry>.<hmac>` */
+	public static function sign( string $connectionId, int $userId, int $postId, int $expires ): string {
+		$payload = $connectionId . '.' . $userId . '.' . $postId . '.' . $expires;
 
 		return $payload . '.' . hash_hmac( 'sha256', $payload, wp_salt( 'auth' ) . '|blicks-connect-editor' );
 	}
 
 	/**
-	 * A fresh link for an account and a post.
+	 * A fresh link for a connection's account and a post.
 	 *
 	 * @return array{url: string, expires: int}
 	 */
-	public static function link( int $userId, WP_Post $post ): array {
+	public static function link( Connection $connection, WP_Post $post ): array {
 		$expires = time() + self::TTL;
 
 		return [
-			'url' => add_query_arg( self::PARAM, self::sign( $userId, $post->ID, $expires ), home_url( '/' ) ),
+			'url' => add_query_arg( self::PARAM, self::sign( $connection->id, $connection->userId, $post->ID, $expires ), home_url( '/' ) ),
 			'expires' => $expires,
 		];
 	}
@@ -85,7 +87,8 @@ final class EditorLink {
 	/**
 	 * Who a token signs in and which post it opens — or null if it opens nothing.
 	 *
-	 * Checks the signature, the time, that the account can still edit the post, and that the token
+	 * Checks the signature, the time, that the connection that asked is still active and still
+	 * reaches the post at the drafts level, that the account can still edit it, and that the token
 	 * has not been used. A token that passes is spent by this call.
 	 *
 	 * @return array{user: int, post: int}|null
@@ -93,23 +96,30 @@ final class EditorLink {
 	public static function redeem( string $token, int $now ): ?array {
 		$parts = explode( '.', $token );
 
-		if ( 4 !== count( $parts ) || ! ctype_digit( $parts[0] ) || ! ctype_digit( $parts[1] ) || ! ctype_digit( $parts[2] ) ) {
+		if ( 5 !== count( $parts ) || '' === $parts[0] || ! ctype_digit( $parts[1] ) || ! ctype_digit( $parts[2] ) || ! ctype_digit( $parts[3] ) ) {
 			return null;
 		}
 
-		[ $userId, $postId, $expires ] = array_map( 'intval', $parts );
+		$connectionId = $parts[0];
+		[ $userId, $postId, $expires ] = array_map( 'intval', array_slice( $parts, 1, 3 ) );
 
 		if ( $userId < 1 || $postId < 1 || $expires < $now || $expires > $now + self::TTL ) {
 			return null;
 		}
 
-		if ( ! hash_equals( self::sign( $userId, $postId, $expires ), $token ) ) {
+		if ( ! hash_equals( self::sign( $connectionId, $userId, $postId, $expires ), $token ) ) {
 			return null;
 		}
 
 		$post = get_post( $postId );
+		$connection = Connections::get( $connectionId );
 
 		if ( ! $post instanceof WP_Post || 'trash' === $post->post_status || false === get_userdata( $userId ) || ! user_can( $userId, 'edit_post', $postId ) ) {
+			return null;
+		}
+
+		// Revoked, paused or narrowed since the link was made: it opens nothing.
+		if ( null === $connection || $connection->userId !== $userId || ! $connection->isActive( $now ) || ! $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, 'drafts' ) ) {
 			return null;
 		}
 
@@ -148,6 +158,13 @@ final class EditorLink {
 		add_filter( 'auth_cookie_expiration', $short, PHP_INT_MAX );
 		wp_set_auth_cookie( $claim['user'], false );
 		remove_filter( 'auth_cookie_expiration', $short, PHP_INT_MAX );
+
+		$user = get_userdata( $claim['user'] );
+
+		if ( false !== $user ) {
+			// A sign-in like any other, so two-factor and login-audit plugins see it and may stop it.
+			do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own hook.
+		}
 
 		nocache_headers();
 

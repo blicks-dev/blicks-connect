@@ -90,7 +90,7 @@ final class Previews {
 			return $post;
 		}
 
-		$link = EditorLink::link( $connection->userId, $post );
+		$link = EditorLink::link( $connection, $post );
 
 		return [
 			'url'     => $link['url'],

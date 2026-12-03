@@ -48,6 +48,7 @@ final class Screen {
 	public static function register(): void {
 		add_action( 'admin_menu', [ self::class, 'menu' ] );
 		add_action( 'load-settings_page_' . self::SLUG, [ self::class, 'handleCreate' ] );
+		add_action( 'admin_enqueue_scripts', [ self::class, 'enqueue' ] );
 
 		foreach ( self::ACTIONS as $action ) {
 			add_action( 'admin_post_blicks_connect_' . $action, [ self::class, 'handle' ] );
@@ -308,7 +309,7 @@ final class Screen {
 		printf( '<tr><th>%s</th><td><code>%s</code></td></tr>', esc_html__( 'Username', 'blicks-connect' ), esc_html( $secret['username'] ) );
 		printf( '<tr><th>%s</th><td><code>%s</code></td></tr>', esc_html__( 'Password', 'blicks-connect' ), esc_html( $secret['password'] ) );
 		printf(
-			'<tr><th>%s</th><td><textarea class="large-text code" rows="10" readonly onclick="this.select()">%s</textarea></td></tr>',
+			'<tr><th>%s</th><td><textarea class="large-text code" rows="10" readonly data-blicks-connect-select>%s</textarea></td></tr>',
 			esc_html__( 'MCP client config', 'blicks-connect' ),
 			esc_textarea( (string) $config )
 		);
@@ -406,6 +407,20 @@ final class Screen {
 		echo '</tbody></table>';
 	}
 
+	/** The screen's two small behaviours: select the config on click, confirm before revoking. */
+	public static function enqueue( string $hook ): void {
+		if ( 'settings_page_' . self::SLUG !== $hook ) {
+			return;
+		}
+
+		wp_register_script( 'blicks-connect-admin', false, [], BLICKS_CONNECT_VERSION, true );
+		wp_enqueue_script( 'blicks-connect-admin' );
+		wp_add_inline_script(
+			'blicks-connect-admin',
+			"document.addEventListener('click',function(e){var t=e.target;if(!(t instanceof Element))return;if(t.matches('[data-blicks-connect-select]')){t.select();}var b=t.closest('[data-blicks-connect-confirm]');if(b&&!window.confirm(b.getAttribute('data-blicks-connect-confirm'))){e.preventDefault();}});"
+		);
+	}
+
 	private static function actionButton( string $action, string $id, string $label, string $confirm = '' ): void {
 		printf( '<form method="post" action="%s" style="display:inline">', esc_url( admin_url( 'admin-post.php' ) ) );
 		printf( '<input type="hidden" name="action" value="%s">', esc_attr( 'blicks_connect_' . $action ) );
@@ -414,7 +429,7 @@ final class Screen {
 		printf(
 			'<button type="submit" class="button button-small%s"%s>%s</button> ',
 			'revoke' === $action ? ' button-link-delete' : '',
-			'' !== $confirm ? ' onclick="return confirm(' . esc_attr( (string) wp_json_encode( $confirm ) ) . ')"' : '',
+			'' !== $confirm ? ' data-blicks-connect-confirm="' . esc_attr( $confirm ) . '"' : '',
 			esc_html( $label )
 		);
 		echo '</form>';
