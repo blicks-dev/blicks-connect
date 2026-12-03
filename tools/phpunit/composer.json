@@ -1,0 +1,9 @@
+{
+    "name": "blicks/connect-unit-test-runner",
+    "description": "PHPUnit for the unit suite, kept out of the plugin's own vendor so it never ships or clashes with a WordPress test library.",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    }
+}

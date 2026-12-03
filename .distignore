@@ -1,0 +1,11 @@
+/.git
+/.github
+/.githooks
+/tests
+/tools
+/composer.lock
+/phpcs.xml.dist
+/phpunit.xml.dist
+/README.md
+.distignore
+.gitignore

@@ -1,0 +1,41 @@
+{
+    "name": "blicks/blicks-connect",
+    "description": "One MCP endpoint for a whole WordPress site, with access areas the site owner controls.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1",
+        "automattic/jetpack-autoloader": "^5.0",
+        "wordpress/mcp-adapter": "^0.6.1"
+    },
+    "require-dev": {
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "squizlabs/php_codesniffer": "^3.10",
+        "wp-coding-standards/wpcs": "^3.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "BlicksConnect\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "BlicksConnect\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "automattic/jetpack-autoloader": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "scripts": {
+        "test": "tools/phpunit/vendor/bin/phpunit",
+        "lint": "phpcs",
+        "lint:fix": "phpcbf"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

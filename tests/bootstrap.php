@@ -1,0 +1,36 @@
+<?php
+/**
+ * PHPUnit bootstrap for the unit suite.
+ *
+ * Unit tests run without WordPress: the few core functions the tested classes call are stubbed
+ * here.
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ . '/' );
+}
+
+if ( ! function_exists( '__' ) ) {
+	function __( string $text, string $domain = 'default' ): string { // phpcs:ignore
+		return $text;
+	}
+}
+
+if ( ! function_exists( 'sanitize_key' ) ) {
+	function sanitize_key( string $key ): string { // phpcs:ignore
+		return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) );
+	}
+}
+
+/** `$GLOBALS['blicks_connect_test_filters'][ $hook ]`, when set, is a callable applied to the value. */
+if ( ! function_exists( 'apply_filters' ) ) {
+	function apply_filters( string $hook, mixed $value, mixed ...$args ): mixed { // phpcs:ignore
+		$filter = $GLOBALS['blicks_connect_test_filters'][ $hook ] ?? null;
+		return is_callable( $filter ) ? $filter( $value, ...$args ) : $value;
+	}
+}
+
+require_once dirname( __DIR__ ) . '/vendor/autoload.php';
+require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';
