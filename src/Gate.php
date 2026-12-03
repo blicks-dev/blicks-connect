@@ -40,6 +40,12 @@ final class Gate {
 	 * {@see Connection::isActive()}.
 	 */
 	public static function current(): ?Connection {
+		$bearer = OAuth\Endpoints::bearerConnection();
+
+		if ( null !== $bearer ) {
+			return get_current_user_id() === $bearer->userId ? $bearer : null;
+		}
+
 		if ( ! function_exists( 'rest_get_authenticated_app_password' ) ) {
 			return null;
 		}

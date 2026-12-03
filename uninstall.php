@@ -18,4 +18,5 @@ foreach ( BlicksConnect\Connections::all() as $blicks_connect_connection ) {
 }
 
 delete_option( BlicksConnect\Connections::OPTION );
+delete_option( BlicksConnect\OAuth\Clients::OPTION );
 BlicksConnect\Audit::drop();

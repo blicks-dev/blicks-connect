@@ -22,6 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Connection {
 
+	/**
+	 * @param array{clientId?: string, accessHash?: string, accessExpires?: int, refreshHash?: string, refreshExpires?: int, previousRefreshHash?: string} $oauth
+	 *        For an OAuth connection: its client and the hashes of its current tokens. Never a token itself.
+	 */
 	public function __construct(
 		public readonly string $id,
 		public readonly int $userId,
@@ -33,6 +37,7 @@ final class Connection {
 		public readonly int $expires,
 		public readonly bool $paused,
 		public readonly int $lastUsed,
+		public readonly array $oauth = [],
 	) {}
 
 	/** @param array<mixed> $row */
@@ -55,6 +60,7 @@ final class Connection {
 			is_numeric( $row['expires'] ?? null ) ? (int) $row['expires'] : 0,
 			! empty( $row['paused'] ),
 			is_numeric( $row['lastUsed'] ?? null ) ? (int) $row['lastUsed'] : 0,
+			is_array( $row['oauth'] ?? null ) ? $row['oauth'] : [],
 		);
 	}
 
@@ -71,6 +77,7 @@ final class Connection {
 			'expires'      => $this->expires,
 			'paused'       => $this->paused,
 			'lastUsed'     => $this->lastUsed,
+			'oauth'        => $this->oauth,
 		];
 	}
 
@@ -83,7 +90,7 @@ final class Connection {
 		return ! $this->paused && ! $this->isExpired( $now );
 	}
 
-	public function with( ?Profile $profile = null, ?bool $paused = null, ?int $lastUsed = null, ?string $name = null ): self {
+	public function with( ?Profile $profile = null, ?bool $paused = null, ?int $lastUsed = null, ?string $name = null, ?array $oauth = null ): self {
 		return new self(
 			$this->id,
 			$this->userId,
@@ -95,6 +102,7 @@ final class Connection {
 			$this->expires,
 			$paused ?? $this->paused,
 			$lastUsed ?? $this->lastUsed,
+			$oauth ?? $this->oauth,
 		);
 	}
 }

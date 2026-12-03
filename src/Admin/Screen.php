@@ -34,7 +34,7 @@ final class Screen {
 	private const ACTIONS = [ 'update', 'pause', 'resume', 'revoke' ];
 
 	/** Lifetimes offered for a new connection, in days; 0 is no expiry. */
-	private const LIFETIMES = [ 7, 30, 90, 365, 0 ];
+	public const LIFETIMES = [ 7, 30, 90, 365, 0 ];
 
 	/**
 	 * The connection just created in this request, with its password, so the page can show the
@@ -62,6 +62,11 @@ final class Screen {
 			self::SLUG,
 			[ self::class, 'render' ]
 		);
+	}
+
+	/** @param array<string, string> $args */
+	public static function pageUrl( array $args = [] ): string {
+		return self::url( $args );
 	}
 
 	private static function url( array $args = [] ): string {
@@ -170,7 +175,7 @@ final class Screen {
 		return $paused ? 'paused' : 'resumed';
 	}
 
-	private static function profileFromPost(): Profile {
+	public static function profileFromPost(): Profile {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in handle().
 		$levels = isset( $_POST['levels'] ) && is_array( $_POST['levels'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['levels'] ) ) : [];
 		$types = isset( $_POST['postTypes'] ) && is_array( $_POST['postTypes'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['postTypes'] ) ) : [];
@@ -191,7 +196,7 @@ final class Screen {
 	}
 
 	/** @return array<string, string> Post types a connection's content area can cover: slug => label. */
-	private static function postTypes(): array {
+	public static function postTypes(): array {
 		$types = [];
 
 		foreach ( get_post_types( [ 'show_in_rest' => true ], 'objects' ) as $type ) {
@@ -219,6 +224,12 @@ final class Screen {
 		$id = isset( $_GET['connection'] ) ? sanitize_text_field( wp_unslash( $_GET['connection'] ) ) : '';
 		$notice = isset( $_GET['notice'] ) ? sanitize_key( wp_unslash( $_GET['notice'] ) ) : '';
 		// phpcs:enable
+
+		if ( 'authorize' === $view ) {
+			\BlicksConnect\OAuth\Consent::render();
+
+			return;
+		}
 
 		echo '<div class="wrap">';
 		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Blicks Connect', 'blicks-connect' ) . '</h1>';
@@ -331,7 +342,7 @@ final class Screen {
 
 				echo '<tr>';
 				printf(
-					'<td><strong><a href="%s">%s</a></strong></td>',
+					'<td><strong><a href="%s">%s</a></strong>%s</td>',
 					esc_url(
 						self::url(
 							[
@@ -340,7 +351,8 @@ final class Screen {
 							]
 						)
 					),
-					esc_html( $connection->name )
+					esc_html( $connection->name ),
+					'oauth' === $connection->kind ? ' <span class="description">' . esc_html__( '(signed in with OAuth)', 'blicks-connect' ) . '</span>' : ''
 				);
 				echo '<td>' . esc_html( $user ? $user->user_login : '—' ) . '</td>';
 				echo '<td>' . esc_html( self::summary( $connection->profile ) ) . '</td>';
@@ -446,25 +458,40 @@ final class Screen {
 			);
 			echo '<p class="description">' . esc_html__( 'The connection can never do more than this account can. Choose the least powerful account that does the job.', 'blicks-connect' ) . '</p></td></tr>';
 
-			echo '<tr><th><label for="bc-days">' . esc_html__( 'Expires after', 'blicks-connect' ) . '</label></th><td><select id="bc-days" name="days">';
-
-			foreach ( self::LIFETIMES as $days ) {
-				printf(
-					'<option value="%d"%s>%s</option>',
-					(int) $days,
-					selected( Connections::DEFAULT_DAYS, $days, false ),
-					esc_html(
-						0 === $days
-							? __( 'Never', 'blicks-connect' )
-							/* translators: %d: number of days. */
-							: sprintf( _n( '%d day', '%d days', $days, 'blicks-connect' ), $days )
-					)
-				);
-			}
-
-			echo '</select></td></tr>';
+			self::renderLifetime();
 		}
 
+		self::renderAreas( $profile );
+
+		echo '</tbody></table>';
+		submit_button( null !== $connection ? __( 'Save changes', 'blicks-connect' ) : __( 'Create connection', 'blicks-connect' ) );
+		printf( '<a href="%s">%s</a>', esc_url( self::url() ), esc_html__( 'Back to connections', 'blicks-connect' ) );
+		echo '</form>';
+	}
+
+	/** The "Expires after" row, shared with the OAuth consent screen. */
+	public static function renderLifetime(): void {
+		echo '<tr><th><label for="bc-days">' . esc_html__( 'Expires after', 'blicks-connect' ) . '</label></th><td><select id="bc-days" name="days">';
+
+		foreach ( self::LIFETIMES as $days ) {
+			printf(
+				'<option value="%d"%s>%s</option>',
+				(int) $days,
+				selected( Connections::DEFAULT_DAYS, $days, false ),
+				esc_html(
+					0 === $days
+						? __( 'Never', 'blicks-connect' )
+						/* translators: %d: number of days. */
+						: sprintf( _n( '%d day', '%d days', $days, 'blicks-connect' ), $days )
+				)
+			);
+		}
+
+		echo '</select></td></tr>';
+	}
+
+	/** One row per access area, shared with the OAuth consent screen. */
+	public static function renderAreas( Profile $profile ): void {
 		foreach ( Areas::all() as $slug => $area ) {
 			printf( '<tr><th><label for="bc-%1$s">%2$s</label></th><td><select id="bc-%1$s" name="levels[%1$s]">', esc_attr( $slug ), esc_html( $area['label'] ) );
 
@@ -497,11 +524,6 @@ final class Screen {
 
 			echo '</td></tr>';
 		}
-
-		echo '</tbody></table>';
-		submit_button( null !== $connection ? __( 'Save changes', 'blicks-connect' ) : __( 'Create connection', 'blicks-connect' ) );
-		printf( '<a href="%s">%s</a>', esc_url( self::url() ), esc_html__( 'Back to connections', 'blicks-connect' ) );
-		echo '</form>';
 	}
 
 	private static function summary( Profile $profile ): string {

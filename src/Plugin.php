@@ -32,9 +32,11 @@ final class Plugin {
 		Abilities\SiteInfo::define();
 		Abilities\Registry::register();
 		Mcp\Server::register();
+		OAuth\Endpoints::register();
 
 		if ( is_admin() ) {
 			Admin\Screen::register();
+			OAuth\Consent::register();
 		}
 	}
 }
