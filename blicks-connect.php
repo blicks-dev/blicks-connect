@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Blicks Connect
- * Plugin URI:        https://blicks.dev
+ * Plugin URI:        https://github.com/blicks-dev/blicks-connect
  * Description:       One MCP endpoint for your whole site. Connect an AI app and choose exactly what it may read and change. Works with any block theme; Blicks is not required.
  * Version:           0.1.0
  * Author:            Blicks
@@ -10,6 +10,7 @@
  * Text Domain:       blicks-connect
  * Requires at least: 6.9
  * Requires PHP:      8.1
+ * Update URI:        https://github.com/blicks-dev/blicks-connect
  *
  * @package BlicksConnect
  */

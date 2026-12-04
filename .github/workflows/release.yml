@@ -1,0 +1,87 @@
+name: Release
+
+# Tag-driven: pushing `v<version>` runs the checks, builds blicks-connect.zip and attaches it to a
+# GitHub Release. Sites running the plugin pick it up from Dashboard → Updates through
+# src/Updates/Updater.php, which reads the public `/releases/latest`.
+#
+# A tag with a suffix (v0.2.0-rc.1) is published as a prerelease, and `/releases/latest` skips
+# prereleases, so an rc build is downloadable here but never offered to a site.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          # The floor the plugin declares, so a PHP 8.2-only construct fails here, not on a site.
+          php-version: '8.1'
+          tools: composer
+          coverage: none
+
+      - name: Resolve version
+        id: resolve
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PRERELEASE=false
+          if [[ "$VERSION" == *-* ]]; then PRERELEASE=true; fi
+          echo "version=$VERSION"       >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      # The updater compares the tag with the installed header: a mismatch would offer the same
+      # release forever, or never.
+      - name: Check the version matches the tag
+        run: |
+          V="${{ steps.resolve.outputs.version }}"
+          grep -qE "^ \* Version: +$V$" blicks-connect.php || { echo "::error::plugin header is not $V"; exit 1; }
+          grep -q "define( 'BLICKS_CONNECT_VERSION', '$V' );" blicks-connect.php || { echo "::error::BLICKS_CONNECT_VERSION is not $V"; exit 1; }
+          grep -qE "^Stable tag: $V$" readme.txt || { echo "::error::readme Stable tag is not $V"; exit 1; }
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --no-progress
+          composer install --working-dir=tools/phpunit --no-interaction --no-progress
+
+      # A tag can point at any commit, so nothing is assumed from an earlier green run.
+      - name: Tests
+        run: composer test
+
+      - name: Lint
+        run: composer lint
+
+      - name: Build
+        run: tools/release/build.sh
+
+      - name: Verify the zip
+        run: |
+          unzip -t dist/blicks-connect.zip
+          unzip -l dist/blicks-connect.zip | grep -q 'blicks-connect/vendor/autoload_packages.php' \
+            || { echo "::error::the zip has no autoloader"; exit 1; }
+          mkdir -p /tmp/zip && unzip -q dist/blicks-connect.zip -d /tmp/zip
+          find /tmp/zip/blicks-connect -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/blicks-connect.zip --clobber
+          else
+            gh release create "$TAG" dist/blicks-connect.zip \
+              --title "$TAG" \
+              --generate-notes \
+              ${{ steps.resolve.outputs.prerelease == 'true' && '--prerelease' || '' }}
+          fi

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the WordPress.org zip: the files .distignore keeps, with production dependencies only.
+# Build the release zip: the files .distignore keeps, with production dependencies only.
 #
 #   tools/release/build.sh [out-dir]   → <out-dir>/blicks-connect.zip (default: dist/)
 set -euo pipefail

@@ -40,6 +40,7 @@ final class Plugin {
 		Abilities\Registry::register();
 		Mcp\Server::register();
 		OAuth\Endpoints::register();
+		Updates\Updater::register( BLICKS_CONNECT_FILE );
 
 		if ( is_admin() ) {
 			Admin\Screen::register();

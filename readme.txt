@@ -26,7 +26,7 @@ Built on WordPress's own Abilities API and the official MCP Adapter.
 
 == Installation ==
 
-1. Install and activate the plugin.
+1. Download blicks-connect.zip from https://github.com/blicks-dev/blicks-connect/releases/latest, then upload and activate it under Plugins → Add New → Upload Plugin. Later releases appear on the Plugins screen as updates.
 2. Go to Settings → Blicks Connect and press Add connection.
 3. Name it, choose the account it acts as and its access areas, and press Create connection.
 4. Copy the MCP client config shown (the password is shown only once) into your AI app.
@@ -43,7 +43,10 @@ Two ways. Paste the connection's password into the app's MCP config, or let an a
 
 = Does it send my site's data anywhere? =
 
-No. The plugin makes no calls of its own to outside services. It answers the apps you connect, with what each connection may see. The one outgoing request is Media → upload from URL, when a connection with media upload access asks for an image: the site downloads that image from the address given. Addresses on private networks are refused.
+No. It answers the apps you connect, with what each connection may see. It makes two kinds of outgoing request, and neither sends your content:
+
+* Update checks: about twice a day, WordPress asks GitHub (api.github.com) for the latest Blicks Connect release, and downloads it from github.com when you update. GitHub sees your site's IP address and the plugin version. GitHub's privacy statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+* Media → upload from URL, when a connection with media upload access asks for an image: the site downloads that image from the address given. Addresses on private networks are refused.
 
 = Can an app open the editor signed in? =
 
@@ -57,3 +60,4 @@ No. A connection's password works only on the Blicks Connect endpoint. It is ref
 
 = 0.1.0 =
 * First version: connections, access areas, the MCP endpoint and the audit log.
+* Updates from GitHub releases.
