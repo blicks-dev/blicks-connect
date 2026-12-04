@@ -47,6 +47,12 @@ final class DraftPreview {
 	/** The query argument naming the header, footer or template a variant stands in for. */
 	public const PART = 'blicks_connect_part';
 
+	/**
+	 * On a page's preview, drafts of headers, footers or templates to show in it too, as
+	 * comma-separated `<variant>:<part>:<token>`: the page and its new header seen together.
+	 */
+	public const WITH = 'blicks_connect_with';
+
 	/** The token for one post until one moment: `<expiry>.<hmac>`. */
 	public static function sign( int $postId, int $expires ): string {
 		return $expires . '.' . hash_hmac( 'sha256', $postId . '|' . $expires, wp_salt( 'nonce' ) . '|blicks-connect-preview' );
@@ -180,6 +186,7 @@ final class DraftPreview {
 		$postId = absint( $_GET['page_id'] ?? $_GET['p'] ?? 0 );
 		$variantId = absint( $_GET[ self::VARIANT ] ?? 0 );
 		$partId = absint( $_GET[ self::PART ] ?? 0 );
+		$with = isset( $_GET[ self::WITH ] ) && is_string( $_GET[ self::WITH ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::WITH ] ) ) : '';
 		// phpcs:enable
 
 		if ( $partId > 0 ) {
@@ -218,6 +225,27 @@ final class DraftPreview {
 
 		if ( $variant instanceof WP_Post ) {
 			add_filter( 'the_content', self::swap( $postId, $variant->post_content ), PHP_INT_MIN );
+		}
+
+		self::withParts( $with );
+	}
+
+	/** On a page's preview: each well-signed draft of a header, footer or template, in place of its part. */
+	private static function withParts( string $with ): void {
+		foreach ( array_slice( array_filter( explode( ',', $with ) ), 0, 8 ) as $entry ) {
+			$bits = explode( ':', $entry );
+
+			if ( 3 !== count( $bits ) || ! ctype_digit( $bits[0] ) || ! ctype_digit( $bits[1] ) ) {
+				continue;
+			}
+
+			[ $variantId, $partId ] = [ (int) $bits[0], (int) $bits[1] ];
+			$variant = self::checkVariant( $bits[2], $variantId, $partId, time() ) ? get_post( $variantId ) : null;
+			$part = get_post( $partId );
+
+			if ( $variant instanceof WP_Post && VariantStore::is( $variant ) && $partId === $variant->post_parent && $part instanceof WP_Post && VariantStore::isPart( $part ) ) {
+				add_filter( 'the_posts', self::swapPart( $partId, $variant->post_content ), 10, 2 );
+			}
 		}
 	}
 
