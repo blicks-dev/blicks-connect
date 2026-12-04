@@ -348,13 +348,23 @@ final class Endpoints {
 		if ( '' === $route ) {
 			$uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 			$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-			$prefix = untrailingslashit( (string) wp_parse_url( rest_url(), PHP_URL_PATH ) );
 
-			if ( '' === $prefix || ! str_starts_with( $path, $prefix . '/' ) ) {
-				return false;
+			// Not rest_url(): it needs $wp_rewrite, which does not exist yet when a plugin asks for
+			// the current user while plugins load, and calling it then is a fatal error.
+			$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+			$rest = '/' . trim( rest_get_url_prefix(), '/' );
+			$route = '';
+
+			foreach ( [ $home . $rest, $home . '/index.php' . $rest ] as $prefix ) {
+				if ( str_starts_with( $path, $prefix . '/' ) ) {
+					$route = substr( $path, strlen( $prefix ) );
+					break;
+				}
 			}
 
-			$route = substr( $path, strlen( $prefix ) );
+			if ( '' === $route ) {
+				return false;
+			}
 		}
 
 		return Server::isRoute( '/' . trim( $route, '/' ) );

@@ -29,13 +29,9 @@ final class Plugin {
 
 		Audit::register();
 		Gate::register();
-		Abilities\SiteInfo::define();
-		Abilities\Site::define();
-		Abilities\Content::define();
-		Abilities\Design::define();
-		Abilities\Media::define();
-		Abilities\Menus::define();
-		Abilities\Previews::define();
+		// On init, not now: the definitions hold translated labels, and loading translations
+		// before init is a notice that, with WP_DEBUG on, breaks every JSON response.
+		add_action( 'init', [ self::class, 'defineAbilities' ], 0 );
 		Abilities\Previews::register();
 		Abilities\Registry::register();
 		Mcp\Server::register();
@@ -46,5 +42,16 @@ final class Plugin {
 			Admin\Screen::register();
 			OAuth\Consent::register();
 		}
+	}
+
+	/** Describe every ability. Runs on `init`, before the Abilities API asks for them. */
+	public static function defineAbilities(): void {
+		Abilities\SiteInfo::define();
+		Abilities\Site::define();
+		Abilities\Content::define();
+		Abilities\Design::define();
+		Abilities\Media::define();
+		Abilities\Menus::define();
+		Abilities\Previews::define();
 	}
 }

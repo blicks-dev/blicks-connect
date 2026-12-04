@@ -49,5 +49,24 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 	}
 }
 
+/** `$GLOBALS['blicks_connect_test_home']` sets home_url()'s base. No rest_url() stub on purpose. */
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( string $path = '' ): string { // phpcs:ignore
+		return rtrim( $GLOBALS['blicks_connect_test_home'] ?? 'https://example.test', '/' ) . '/' . ltrim( $path, '/' );
+	}
+	function rest_get_url_prefix(): string { // phpcs:ignore
+		return 'wp-json';
+	}
+	function untrailingslashit( string $value ): string { // phpcs:ignore
+		return rtrim( $value, '/\\' );
+	}
+	function wp_unslash( mixed $value ): mixed { // phpcs:ignore
+		return is_string( $value ) ? stripslashes( $value ) : $value;
+	}
+	function sanitize_text_field( string $value ): string { // phpcs:ignore
+		return trim( $value );
+	}
+}
+
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';
