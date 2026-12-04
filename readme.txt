@@ -56,6 +56,10 @@ Not unless you allow it. Editor sign-in links are off by default; a developer ca
 
 No. An app builds alternatives as variants: private copies of the page that never appear in Pages, Posts, search or menus. A variant previews inside the page itself, in the page's own template. Keeping one writes it to the page (saving a revision first, so it can be undone) and removes the rest. Variants left untouched for a day are removed automatically.
 
+= What if I open a page while an app is working on it? =
+
+The block editor tells you which app is working on the page and pauses saving, so you cannot overwrite its changes by accident. Choose Edit anyway to save regardless. When the app finishes, the editor offers to reload. The app's mark lapses after three minutes if the app stops without lifting it.
+
 = Can a connection use the rest of the REST API? =
 
 No. A connection's password works only on the Blicks Connect endpoint. It is refused on every other REST route and on XML-RPC.
@@ -64,6 +68,7 @@ No. A connection's password works only on the Blicks Connect endpoint. It is ref
 
 = Unreleased =
 * Variants: build alternatives of a page privately, preview them in the page's own template, keep one.
+* Post lock: an app can mark a post while it works on it; the block editor then shows a notice and pauses saving.
 * Fix: a fatal error when another plugin asks for the current user while plugins load.
 * Fix: no translation notice in responses when WP_DEBUG is on.
 
