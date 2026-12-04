@@ -32,7 +32,7 @@ final class Variants {
 			'variant-create',
 			[
 				'label'       => __( 'Create a variant', 'blicks-connect' ),
-				'description' => __( 'A private copy of a page or post to build an alternative on, without touching the page or adding to the Pages screen. It starts as a copy of the page\'s content, or of the content given. Write it with content-update and show it with preview-link, which renders it inside the page\'s own template. Then keep one with variant-keep. Up to 6 per page; variants untouched for a day are removed.', 'blicks-connect' ),
+				'description' => __( 'A private copy of a page or post to build an alternative on, without touching the page or adding to the Pages screen. It starts as a copy of the page\'s content, or of the content given. Write it with content-update and show it with preview-link, which renders it inside the page\'s own template. Then keep one with variant-keep. Up to 6 per page; variants untouched for a day are removed. Give the postId of a header, footer or template (from design-list-parts) for a draft of it: preview-link shows it on a real page of the site, and design-update-part puts it live. That needs design read access; such a variant lasts 30 days.', 'blicks-connect' ),
 				'area'        => 'content',
 				'level'       => 'drafts',
 				'input'       => Support::object(
@@ -135,6 +135,13 @@ final class Variants {
 			return new WP_Error( 'blicks_connect_not_variant', __( 'That is not a variant. Use content-update to change a post.', 'blicks-connect' ), [ 'status' => 400 ] );
 		}
 
+		$parent = VariantStore::page( $variant );
+
+		// Putting a theme part live is a design change: the design area's own ability, at its own level.
+		if ( null !== $parent && VariantStore::isPart( $parent ) ) {
+			return new WP_Error( 'blicks_connect_part_variant', __( 'That is a draft of a header, footer or template. Put it live with design-update-part, giving it the variant\'s content.', 'blicks-connect' ), [ 'status' => 400 ] );
+		}
+
 		// Writing the page itself: the same check as content-update on it.
 		$page = Support::post( (int) $variant->post_parent, 'drafts', $connection );
 
@@ -205,7 +212,18 @@ final class Variants {
 			return new WP_Error( 'blicks_connect_nothing', __( 'Give the id of a variant or of its page.', 'blicks-connect' ), [ 'status' => 400 ] );
 		}
 
-		$page = Support::post( $id, 'read', $connection );
+		$part = get_post( $id );
+
+		// A header, footer or template is not content: the design area covers it, checked in allows().
+		if ( $part instanceof WP_Post && VariantStore::isPart( $part ) ) {
+			if ( ! wp_is_block_theme() ) {
+				return new WP_Error( 'blicks_connect_classic_theme', __( 'The active theme is a classic theme: it has no templates to edit.', 'blicks-connect' ), [ 'status' => 400 ] );
+			}
+
+			$page = $part;
+		} else {
+			$page = Support::post( $id, 'read', $connection );
+		}
 
 		if ( is_wp_error( $page ) ) {
 			return $page;

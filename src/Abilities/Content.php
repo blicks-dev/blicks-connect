@@ -411,7 +411,8 @@ final class Content {
 
 	/** @return array<string, mixed>|WP_Error */
 	public static function restoreRevision( array $input, Connection $connection ): array|WP_Error {
-		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection );
+		// A variant too: undoing a write to it touches nothing but the variant.
+		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection, true );
 
 		if ( is_wp_error( $post ) ) {
 			return $post;

@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WP_Post;
 
 /**
- * Variants: a hidden post type for alternative versions of a page.
+ * Variants: a hidden post type for alternative versions of a page, or of a theme part.
  *
  * An app that offers several takes on one change builds each on its own copy. Copies made as
  * ordinary drafts filled the site's Pages and Posts screens and were left behind when the app was
@@ -31,6 +31,13 @@ use WP_Post;
  * - **It is temporary.** Keeping one removes the page's other variants; the daily cleanup removes
  *   any left untouched for a day.
  *
+ * - **A header, footer or template can have one too.** WordPress gives theme parts no draft, so an
+ *   app builds on a variant of the part's post instead. Making and writing it needs design read
+ *   and content drafts access, since nothing on the site changes; putting it live is
+ *   design-update-part, which needs design write. It previews on a real page of the site with the
+ *   variant in place of the part. An app may come back to it later, so it lasts
+ *   {@see self::PART_LIFETIME}.
+ *
  * The type has an edit screen (no menu) only so an app can open a variant in the block editor to
  * check its blocks, through an editor link the site owner has turned on.
  */
@@ -44,6 +51,12 @@ final class VariantStore {
 
 	/** A variant left untouched this long is removed by the daily cleanup. */
 	public const LIFETIME = DAY_IN_SECONDS;
+
+	/** A variant of a header, footer or template left untouched this long is removed. */
+	public const PART_LIFETIME = 30 * DAY_IN_SECONDS;
+
+	/** The theme part post types a variant may belong to. */
+	public const PART_TYPES = [ 'wp_template', 'wp_template_part' ];
 
 	public static function register(): void {
 		add_action( 'init', [ self::class, 'registerType' ], 0 );
@@ -72,13 +85,19 @@ final class VariantStore {
 				'hierarchical'        => false,
 				'capability_type'     => 'page',
 				'map_meta_cap'        => true,
-				'supports'            => [ 'title', 'editor', 'custom-fields' ],
+				// Revisions: each write can be undone, as on the page itself.
+				'supports'            => [ 'title', 'editor', 'custom-fields', 'revisions' ],
 			]
 		);
 	}
 
 	public static function is( WP_Post $post ): bool {
 		return self::TYPE === $post->post_type;
+	}
+
+	/** Is this a header, footer or template rather than a page or post? */
+	public static function isPart( WP_Post $post ): bool {
+		return in_array( $post->post_type, self::PART_TYPES, true );
 	}
 
 	/** The page a variant belongs to, or null when it is gone. */
@@ -93,6 +112,10 @@ final class VariantStore {
 	 * The account's own right to edit the page is checked by the caller, who knows the user.
 	 */
 	public static function allows( Connection $connection, WP_Post $page ): bool {
+		if ( self::isPart( $page ) ) {
+			return $connection->profile->allows( 'content', 'drafts' ) && $connection->profile->allows( 'design', 'read' );
+		}
+
 		return $connection->profile->allows( 'content', 'drafts' )
 			&& $connection->profile->allowsPost( $page->post_type, $page->ID, $page->post_status, 'read' );
 	}
@@ -158,14 +181,13 @@ final class VariantStore {
 		return $removed;
 	}
 
-	/** Daily: remove variants nobody has touched for {@see self::LIFETIME}. */
+	/** Daily: remove variants nobody has touched for {@see self::LIFETIME} ({@see self::PART_LIFETIME} for a theme part's). */
 	public static function prune(): void {
 		$old = get_posts(
 			[
 				'post_type'        => self::TYPE,
 				'post_status'      => 'any',
 				'numberposts'      => 100,
-				'fields'           => 'ids',
 				'suppress_filters' => true,
 				// The local column: WordPress leaves post_modified_gmt empty on a draft until it is
 				// first edited, which would read as untouched since 0000 and remove a new variant.
@@ -178,8 +200,20 @@ final class VariantStore {
 			]
 		);
 
-		foreach ( $old as $id ) {
-			wp_delete_post( (int) $id, true );
+		$partCutoff = wp_date( 'Y-m-d H:i:s', time() - self::PART_LIFETIME );
+
+		foreach ( $old as $variant ) {
+			if ( ! $variant instanceof WP_Post ) {
+				continue;
+			}
+
+			$page = self::page( $variant );
+
+			if ( null !== $page && self::isPart( $page ) && $variant->post_modified > $partCutoff ) {
+				continue;
+			}
+
+			wp_delete_post( $variant->ID, true );
 		}
 	}
 

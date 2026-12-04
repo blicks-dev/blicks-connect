@@ -44,6 +44,9 @@ final class DraftPreview {
 	/** The query argument naming the variant to show in the page, when there is one. */
 	public const VARIANT = 'blicks_connect_variant';
 
+	/** The query argument naming the header, footer or template a variant stands in for. */
+	public const PART = 'blicks_connect_part';
+
 	/** The token for one post until one moment: `<expiry>.<hmac>`. */
 	public static function sign( int $postId, int $expires ): string {
 		return $expires . '.' . hash_hmac( 'sha256', $postId . '|' . $expires, wp_salt( 'nonce' ) . '|blicks-connect-preview' );
@@ -98,6 +101,22 @@ final class DraftPreview {
 	public static function link( WP_Post $post ): array {
 		$expires = time() + self::TTL;
 		$page = VariantStore::is( $post ) ? VariantStore::page( $post ) : null;
+
+		// A draft of a header, footer or template has no page of its own: show it on one that uses it.
+		if ( null !== $page && VariantStore::isPart( $page ) ) {
+			return [
+				'url'     => add_query_arg(
+					[
+						self::PARAM   => self::signVariant( $post->ID, $page->ID, $expires ),
+						self::VARIANT => $post->ID,
+						self::PART    => $page->ID,
+					],
+					self::showing( $page )
+				),
+				'expires' => $expires,
+			];
+		}
+
 		$target = $page ?? $post;
 		$args = [ 'page' === $target->post_type ? 'page_id' : 'p' => $target->ID ];
 
@@ -119,6 +138,35 @@ final class DraftPreview {
 	}
 
 	/**
+	 * A page of the site that shows a header, footer or template: the front page for a part, and
+	 * for a template, a page, a post or a missing address according to what it is for.
+	 */
+	public static function showing( WP_Post $part ): string {
+		$slug = $part->post_name;
+		$link = null;
+
+		if ( 'wp_template' === $part->post_type ) {
+			$type = 1 === preg_match( '/^page(-|$)/', $slug ) ? 'page' : ( 1 === preg_match( '/^single(-|$)/', $slug ) ? 'post' : null );
+
+			if ( null !== $type ) {
+				$first = get_posts(
+					[
+						'post_type'   => $type,
+						'post_status' => 'publish',
+						'numberposts' => 1,
+						'fields'      => 'ids',
+					]
+				);
+				$link = [] !== $first ? get_permalink( (int) $first[0] ) : null;
+			} elseif ( '404' === $slug ) {
+				$link = add_query_arg( 'p', 2147483000, home_url( '/' ) );
+			}
+		}
+
+		return is_string( $link ) && '' !== $link ? $link : home_url( '/' );
+	}
+
+	/**
 	 * On the main front-end query: if the request carries a good token for the post it asks for,
 	 * let that one post render for this request.
 	 */
@@ -131,7 +179,14 @@ final class DraftPreview {
 		$token = sanitize_text_field( wp_unslash( $_GET[ self::PARAM ] ) );
 		$postId = absint( $_GET['page_id'] ?? $_GET['p'] ?? 0 );
 		$variantId = absint( $_GET[ self::VARIANT ] ?? 0 );
+		$partId = absint( $_GET[ self::PART ] ?? 0 );
 		// phpcs:enable
+
+		if ( $partId > 0 ) {
+			self::openPart( $token, $variantId, $partId );
+
+			return;
+		}
 
 		$variant = null;
 
@@ -164,6 +219,53 @@ final class DraftPreview {
 		if ( $variant instanceof WP_Post ) {
 			add_filter( 'the_content', self::swap( $postId, $variant->post_content ), PHP_INT_MIN );
 		}
+	}
+
+	/** A draft of a header, footer or template, shown in place of the original for this request. */
+	private static function openPart( string $token, int $variantId, int $partId ): void {
+		$variant = self::checkVariant( $token, $variantId, $partId, time() ) ? get_post( $variantId ) : null;
+		$part = get_post( $partId );
+
+		if ( ! $variant instanceof WP_Post || ! VariantStore::is( $variant ) || $partId !== $variant->post_parent || ! $part instanceof WP_Post || ! VariantStore::isPart( $part ) ) {
+			return;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the constant page caches look for.
+		}
+
+		nocache_headers();
+
+		if ( ! headers_sent() ) {
+			header( 'X-Robots-Tag: noindex, nofollow' );
+		}
+
+		add_filter( 'redirect_canonical', '__return_false' );
+		add_filter( 'show_admin_bar', '__return_false' );
+		add_filter( 'the_posts', self::swapPart( $partId, $variant->post_content ), 10, 2 );
+	}
+
+	/**
+	 * The `the_posts` filter that hands every lookup of the part the variant's markup. Core reads a
+	 * customised part, and every template, through a query for its post. The post handed back is a
+	 * copy: the cached one is not changed, so the draft cannot reach another visitor.
+	 *
+	 * @return callable(array<int, mixed>, WP_Query): array<int, mixed>
+	 */
+	public static function swapPart( int $partId, string $content ): callable {
+		return static function ( array $posts, WP_Query $query ) use ( $partId, $content ): array {
+			unset( $query );
+
+			foreach ( $posts as $i => $post ) {
+				if ( $post instanceof WP_Post && $partId === $post->ID ) {
+					$copy = clone $post;
+					$copy->post_content = $content;
+					$posts[ $i ] = $copy;
+				}
+			}
+
+			return $posts;
+		};
 	}
 
 	/**

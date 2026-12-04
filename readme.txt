@@ -56,6 +56,10 @@ Not unless you allow it. Editor sign-in links are off by default; a developer ca
 
 No. An app builds alternatives as variants: private copies of the page that never appear in Pages, Posts, search or menus. A variant previews inside the page itself, in the page's own template. Keeping one writes it to the page (saving a revision first, so it can be undone) and removes the rest. Variants left untouched for a day are removed automatically.
 
+= Does an app change my header or footer straight away? =
+
+Not when it uses a draft. WordPress keeps no draft of a header, footer or template, so an app builds on a variant of it instead. The variant previews on a real page of your site, in place of the original, and only the app's preview link shows it. Nothing changes for visitors until the app puts it live, which needs the connection's design area set to write. Making a draft needs design read and content drafts. Drafts left untouched for 30 days are removed.
+
 = What if I open a page while an app is working on it? =
 
 The block editor tells you which app is working on the page and pauses saving, so you cannot overwrite its changes by accident. Choose Edit anyway to save regardless. When the app finishes, the editor offers to reload. The app's mark lapses after three minutes if the app stops without lifting it.
@@ -68,6 +72,8 @@ No. A connection's password works only on the Blicks Connect endpoint. It is ref
 
 = Unreleased =
 * Variants: build alternatives of a page privately, preview them in the page's own template, keep one.
+* Drafts of headers, footers and templates: an app builds on a variant of the part, previews it on a real page in place of the original, and puts it live with design-update-part.
+* Variants keep revisions, so each write to one can be undone.
 * Post lock: an app can mark a post while it works on it; the block editor then shows a notice and pauses saving.
 * Fix: a fatal error when another plugin asks for the current user while plugins load.
 * Fix: no translation notice in responses when WP_DEBUG is on.
