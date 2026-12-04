@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use BlicksConnect\Connection;
 use BlicksConnect\Connections;
+use BlicksConnect\VariantStore;
 use WP_Post;
 
 /**
@@ -119,7 +120,18 @@ final class EditorLink {
 		}
 
 		// Revoked, paused or narrowed since the link was made: it opens nothing.
-		if ( null === $connection || $connection->userId !== $userId || ! $connection->isActive( $now ) || ! $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, 'drafts' ) ) {
+		if ( null === $connection || $connection->userId !== $userId || ! $connection->isActive( $now ) ) {
+			return null;
+		}
+
+		// A variant is reached through its page; anything else through its own access.
+		if ( VariantStore::is( $post ) ) {
+			$page = VariantStore::page( $post );
+
+			if ( null === $page || ! VariantStore::allows( $connection, $page ) || ! user_can( $userId, 'edit_post', $page->ID ) ) {
+				return null;
+			}
+		} elseif ( ! $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, 'drafts' ) ) {
 			return null;
 		}
 

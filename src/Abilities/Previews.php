@@ -12,6 +12,7 @@ namespace BlicksConnect\Abilities;
 use BlicksConnect\Connection;
 use BlicksConnect\Preview\DraftPreview;
 use BlicksConnect\Preview\EditorLink;
+use BlicksConnect\VariantStore;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,7 +36,7 @@ final class Previews {
 			'preview-link',
 			[
 				'label'       => __( 'Get a preview link', 'blicks-connect' ),
-				'description' => __( 'A link that shows one post as visitors would see it, drafts included, for 15 minutes, to whoever opens it. It signs nobody in. Use it to show the person your work.', 'blicks-connect' ),
+				'description' => __( 'A link that shows one post as visitors would see it, drafts included, for 15 minutes, to whoever opens it. For a variant, it shows the variant inside its page, in the page\'s own template. It signs nobody in. Use it to show the person your work.', 'blicks-connect' ),
 				'area'        => 'content',
 				'level'       => 'read',
 				'readonly'    => true,
@@ -60,13 +61,13 @@ final class Previews {
 
 	/** @return array<string, mixed>|WP_Error */
 	public static function previewLink( array $input, Connection $connection ): array|WP_Error {
-		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'read', $connection );
+		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'read', $connection, true );
 
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
 
-		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+		if ( ! VariantStore::is( $post ) && ! current_user_can( 'edit_post', $post->ID ) ) {
 			return Registry::denyPost( __( 'The account this connection acts as cannot preview this post.', 'blicks-connect' ) );
 		}
 
@@ -84,7 +85,7 @@ final class Previews {
 			return Registry::denyPost( __( 'Editor links are off on this site. The site owner can turn them on; until then, use preview-link to show the page.', 'blicks-connect' ) );
 		}
 
-		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection );
+		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection, true );
 
 		if ( is_wp_error( $post ) ) {
 			return $post;

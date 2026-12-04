@@ -1,6 +1,6 @@
 <?php
 /**
- * A short-lived link that shows one unpublished post, for a client that cannot sign in a browser.
+ * A short-lived link that shows one unpublished post or variant, for a client that cannot sign in a browser.
  *
  * @package BlicksConnect
  */
@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use BlicksConnect\VariantStore;
 use WP_Post;
 use WP_Query;
 
@@ -40,9 +41,34 @@ final class DraftPreview {
 	/** The query argument that carries the token. */
 	public const PARAM = 'blicks_connect_preview';
 
+	/** The query argument naming the variant to show in the page, when there is one. */
+	public const VARIANT = 'blicks_connect_variant';
+
 	/** The token for one post until one moment: `<expiry>.<hmac>`. */
 	public static function sign( int $postId, int $expires ): string {
 		return $expires . '.' . hash_hmac( 'sha256', $postId . '|' . $expires, wp_salt( 'nonce' ) . '|blicks-connect-preview' );
+	}
+
+	/** The token for one variant shown in its page until one moment: `<expiry>.<hmac>`. */
+	public static function signVariant( int $variantId, int $pageId, int $expires ): string {
+		return $expires . '.' . hash_hmac( 'sha256', 'variant|' . $variantId . '|' . $pageId . '|' . $expires, wp_salt( 'nonce' ) . '|blicks-connect-preview' );
+	}
+
+	/** Does this token show this variant in this page at `$now`? */
+	public static function checkVariant( string $token, int $variantId, int $pageId, int $now ): bool {
+		$parts = explode( '.', $token );
+
+		if ( 2 !== count( $parts ) || ! ctype_digit( $parts[0] ) || $variantId < 1 || $pageId < 1 ) {
+			return false;
+		}
+
+		$expires = (int) $parts[0];
+
+		if ( $expires < $now || $expires > $now + self::TTL ) {
+			return false;
+		}
+
+		return hash_equals( self::signVariant( $variantId, $pageId, $expires ), $token );
 	}
 
 	/** Does this token open this post at `$now`? */
@@ -64,21 +90,30 @@ final class DraftPreview {
 	}
 
 	/**
-	 * A fresh link for a post.
+	 * A fresh link for a post. For a variant, the link opens its page with the variant's content
+	 * in it, so it renders in the page's own template, as it will look once kept.
 	 *
 	 * @return array{url: string, expires: int}
 	 */
 	public static function link( WP_Post $post ): array {
 		$expires = time() + self::TTL;
+		$page = VariantStore::is( $post ) ? VariantStore::page( $post ) : null;
+		$target = $page ?? $post;
+		$args = [ 'page' === $target->post_type ? 'page_id' : 'p' => $target->ID ];
+
+		if ( null !== $page ) {
+			$args[ self::PARAM ] = self::signVariant( $post->ID, $page->ID, $expires );
+			$args[ self::VARIANT ] = $post->ID;
+		} else {
+			$args[ self::PARAM ] = self::sign( $post->ID, $expires );
+		}
+
+		if ( 'page' !== $target->post_type && 'post' !== $target->post_type ) {
+			$args['post_type'] = $target->post_type;
+		}
 
 		return [
-			'url' => add_query_arg(
-				[
-					'page' === $post->post_type ? 'page_id' : 'p' => $post->ID,
-					self::PARAM => self::sign( $post->ID, $expires ),
-				],
-				home_url( '/' )
-			),
+			'url'     => add_query_arg( $args, home_url( '/' ) ),
 			'expires' => $expires,
 		];
 	}
@@ -95,9 +130,19 @@ final class DraftPreview {
 
 		$token = sanitize_text_field( wp_unslash( $_GET[ self::PARAM ] ) );
 		$postId = absint( $_GET['page_id'] ?? $_GET['p'] ?? 0 );
+		$variantId = absint( $_GET[ self::VARIANT ] ?? 0 );
 		// phpcs:enable
 
-		if ( ! self::check( $token, $postId, time() ) ) {
+		$variant = null;
+
+		if ( $variantId > 0 ) {
+			$variant = self::checkVariant( $token, $variantId, $postId, time() ) ? get_post( $variantId ) : null;
+
+			// Signed for this page, and still a variant of it.
+			if ( ! $variant instanceof WP_Post || ! VariantStore::is( $variant ) || $postId !== $variant->post_parent ) {
+				return;
+			}
+		} elseif ( ! self::check( $token, $postId, time() ) ) {
 			return;
 		}
 
@@ -115,6 +160,21 @@ final class DraftPreview {
 		add_filter( 'redirect_canonical', '__return_false' );
 		add_filter( 'show_admin_bar', '__return_false' );
 		add_filter( 'posts_results', self::reveal( $postId ), 10, 2 );
+
+		if ( $variant instanceof WP_Post ) {
+			add_filter( 'the_content', self::swap( $postId, $variant->post_content ), PHP_INT_MIN );
+		}
+	}
+
+	/**
+	 * The `the_content` filter that puts a variant's markup where its page's content would render,
+	 * first, so blocks are rendered from it as usual. The page object itself is not changed, so
+	 * nothing of the variant can reach the object cache or another visitor.
+	 *
+	 * @return callable(string): string
+	 */
+	public static function swap( int $pageId, string $content ): callable {
+		return static fn ( string $current ): string => get_the_ID() === $pageId ? $content : $current;
 	}
 
 	/**

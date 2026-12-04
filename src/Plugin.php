@@ -29,6 +29,7 @@ final class Plugin {
 
 		Audit::register();
 		Gate::register();
+		VariantStore::register();
 		// On init, not now: the definitions hold translated labels, and loading translations
 		// before init is a notice that, with WP_DEBUG on, breaks every JSON response.
 		add_action( 'init', [ self::class, 'defineAbilities' ], 0 );
@@ -53,5 +54,6 @@ final class Plugin {
 		Abilities\Media::define();
 		Abilities\Menus::define();
 		Abilities\Previews::define();
+		Abilities\Variants::define();
 	}
 }

@@ -11,6 +11,7 @@ namespace BlicksConnect\Abilities;
 
 use BlicksConnect\Connection;
 use BlicksConnect\Gate;
+use BlicksConnect\VariantStore;
 use WP_Error;
 use WP_Post;
 use WP_REST_Request;
@@ -28,11 +29,16 @@ final class Support {
 	 * The post, if this connection may act on it at `$needed` (`read` or `drafts`) and its account
 	 * may too. Otherwise the refusal, worded for the agent.
 	 */
-	public static function post( int $id, string $needed, Connection $connection ): WP_Post|WP_Error {
+	public static function post( int $id, string $needed, Connection $connection, bool $variants = false ): WP_Post|WP_Error {
 		$post = get_post( $id );
 
 		if ( ! $post instanceof WP_Post || 'trash' === $post->post_status || 'revision' === $post->post_type ) {
 			return new WP_Error( 'blicks_connect_not_found', __( 'No post with that id.', 'blicks-connect' ), [ 'status' => 404 ] );
+		}
+
+		// A variant is reached only where the ability says so, and only through its page.
+		if ( VariantStore::is( $post ) ) {
+			return $variants ? self::variant( $post, $connection ) : new WP_Error( 'blicks_connect_not_found', __( 'No post with that id.', 'blicks-connect' ), [ 'status' => 404 ] );
 		}
 
 		if ( ! $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, $needed ) ) {
@@ -50,6 +56,28 @@ final class Support {
 		}
 
 		return $post;
+	}
+
+	/**
+	 * A variant, if this connection may work on its page's variants and its account may edit the
+	 * page. Reading and writing a variant never touch the page, so a page that is live is fine.
+	 */
+	public static function variant( WP_Post $variant, Connection $connection ): WP_Post|WP_Error {
+		$page = VariantStore::page( $variant );
+
+		if ( null === $page ) {
+			return new WP_Error( 'blicks_connect_not_found', __( 'That variant\'s page is gone.', 'blicks-connect' ), [ 'status' => 404 ] );
+		}
+
+		if ( ! VariantStore::allows( $connection, $page ) ) {
+			return Registry::denyPost( __( 'This connection cannot make variants of that page: it needs to read the page and write drafts.', 'blicks-connect' ) );
+		}
+
+		if ( ! current_user_can( 'edit_post', $page->ID ) ) {
+			return Registry::denyPost( __( 'The account this connection acts as cannot edit that page.', 'blicks-connect' ) );
+		}
+
+		return $variant;
 	}
 
 	/**

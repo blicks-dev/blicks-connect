@@ -68,5 +68,11 @@ if ( ! function_exists( 'home_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_salt' ) ) {
+	function wp_salt( string $scheme = 'auth' ): string { // phpcs:ignore
+		return 'test-salt-' . $scheme;
+	}
+}
+
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';

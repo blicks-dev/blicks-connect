@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace BlicksConnect\Abilities;
 
 use BlicksConnect\Connection;
+use BlicksConnect\VariantStore;
 use WP_Error;
 use WP_Post;
 
@@ -68,7 +69,7 @@ final class Content {
 			'content-get',
 			[
 				'label'       => __( 'Get content', 'blicks-connect' ),
-				'description' => __( 'One post: title, status, excerpt and its full block markup (post_content), as saved.', 'blicks-connect' ),
+				'description' => __( 'One post or variant: title, status, excerpt and its full block markup (post_content), as saved.', 'blicks-connect' ),
 				'area'        => 'content',
 				'level'       => 'read',
 				'readonly'    => true,
@@ -108,7 +109,7 @@ final class Content {
 			'content-update',
 			[
 				'label'       => __( 'Update content', 'blicks-connect' ),
-				'description' => __( 'Change a post\'s title, excerpt or block markup. Content replaces the whole post body. A revision of the post as it was is saved first; its id is returned.', 'blicks-connect' ),
+				'description' => __( 'Change a post\'s title, excerpt or block markup. Content replaces the whole post body. A revision of the post as it was is saved first; its id is returned. Also writes a variant from variant-create, which keeps no revisions.', 'blicks-connect' ),
 				'area'        => 'content',
 				'level'       => 'drafts',
 				'input'       => Support::object(
@@ -219,7 +220,7 @@ final class Content {
 
 	/** @return array<string, mixed>|WP_Error */
 	public static function get( array $input, Connection $connection ): array|WP_Error {
-		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'read', $connection );
+		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'read', $connection, true );
 
 		if ( is_wp_error( $post ) ) {
 			return $post;
@@ -230,7 +231,7 @@ final class Content {
 			'parentId' => $post->post_parent,
 			'content'  => $post->post_content,
 			'blocks'   => self::countBlocks( $post->post_content ),
-			'editable' => $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, 'drafts' ),
+			'editable' => VariantStore::is( $post ) || $connection->profile->allowsPost( $post->post_type, $post->ID, $post->post_status, 'drafts' ),
 		];
 	}
 
@@ -291,7 +292,7 @@ final class Content {
 
 	/** @return array<string, mixed>|WP_Error */
 	public static function update( array $input, Connection $connection ): array|WP_Error {
-		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection );
+		$post = Support::post( (int) ( $input['id'] ?? 0 ), 'drafts', $connection, true );
 
 		if ( is_wp_error( $post ) ) {
 			return $post;

@@ -52,11 +52,20 @@ No. It answers the apps you connect, with what each connection may see. It makes
 
 Not unless you allow it. Editor sign-in links are off by default; a developer can turn them on with the `blicks_connect_editor_links` filter. A link works once, within 60 seconds, for one post the connection can already edit as a draft.
 
+= Will an app trying several versions of a page clutter my Pages screen? =
+
+No. An app builds alternatives as variants: private copies of the page that never appear in Pages, Posts, search or menus. A variant previews inside the page itself, in the page's own template. Keeping one writes it to the page (saving a revision first, so it can be undone) and removes the rest. Variants left untouched for a day are removed automatically.
+
 = Can a connection use the rest of the REST API? =
 
 No. A connection's password works only on the Blicks Connect endpoint. It is refused on every other REST route and on XML-RPC.
 
 == Changelog ==
+
+= Unreleased =
+* Variants: build alternatives of a page privately, preview them in the page's own template, keep one.
+* Fix: a fatal error when another plugin asks for the current user while plugins load.
+* Fix: no translation notice in responses when WP_DEBUG is on.
 
 = 0.1.0 =
 * First version: connections, access areas, the MCP endpoint and the audit log.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Removes everything the plugin stored: connections, their passwords, and the audit log.
+ * Removes everything the plugin stored: connections, their passwords, variants and the audit log.
  *
  * @package BlicksConnect
  */
@@ -21,6 +21,7 @@ $blicks_connect_uninstall = static function (): void {
 
 	delete_option( BlicksConnect\Connections::OPTION );
 	delete_option( BlicksConnect\OAuth\Clients::OPTION );
+	BlicksConnect\VariantStore::removeEverything();
 	BlicksConnect\Audit::drop();
 };
 
