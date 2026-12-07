@@ -74,5 +74,11 @@ if ( ! function_exists( 'wp_salt' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_wp_error' ) ) {
+	function is_wp_error( mixed $thing ): bool { // phpcs:ignore
+		return $thing instanceof \WP_Error;
+	}
+}
+
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';

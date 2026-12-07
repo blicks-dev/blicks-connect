@@ -49,6 +49,15 @@ final class Design {
 				'area'        => 'design',
 				'level'       => 'read',
 				'readonly'    => true,
+				'input'       => Support::object(
+					[
+						'kind' => [
+							'type'        => 'string',
+							'enum'        => array_keys( self::KINDS ),
+							'description' => __( 'Only templates, or only template parts. Leave it out for both.', 'blicks-connect' ),
+						],
+					]
+				),
 				'run'         => [ self::class, 'listParts' ],
 			]
 		);
@@ -120,10 +129,22 @@ final class Design {
 			return $blockTheme;
 		}
 
+		return self::listFrom( $input, static fn ( string $route ): array|WP_Error => Support::rest( 'GET', $route, [ 'context' => 'edit' ] ) );
+	}
+
+	/**
+	 * The listing, read through `$fetch` (a route in, core's REST response data out).
+	 *
+	 * @param callable(string): (array<int, array<string, mixed>>|WP_Error) $fetch
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function listFrom( array $input, callable $fetch ): array|WP_Error {
+		$kind = (string) ( $input['kind'] ?? '' );
+		$kinds = isset( self::KINDS[ $kind ] ) ? [ $kind => self::KINDS[ $kind ] ] : self::KINDS;
 		$items = [];
 
-		foreach ( self::KINDS as $kind => $route ) {
-			$data = Support::rest( 'GET', $route, [ 'context' => 'edit' ] );
+		foreach ( $kinds as $kind => $route ) {
+			$data = $fetch( $route );
 
 			if ( is_wp_error( $data ) ) {
 				return $data;

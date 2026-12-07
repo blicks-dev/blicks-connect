@@ -73,9 +73,11 @@ final class Registry {
 			'description' => $definition['description'],
 			'area'        => $definition['area'],
 			'level'       => $definition['level'],
+			// No `properties` key: core's validator indexes `properties` as an array, so an empty
+			// stdClass there is a fatal error the moment a caller sends any argument. Without it, an
+			// argument is refused as an unknown property. The MCP adapter drops empty properties anyway.
 			'input'       => $definition['input'] ?? [
-				'type' => 'object',
-				'properties' => new \stdClass(),
+				'type'                 => 'object',
 				'additionalProperties' => false,
 			],
 			'output'      => $definition['output'] ?? [ 'type' => 'object' ],
