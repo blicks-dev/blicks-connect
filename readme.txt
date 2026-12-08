@@ -4,7 +4,7 @@ Tags: mcp, ai, agents, abilities, permissions
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,13 +70,16 @@ No. A connection's password works only on the Blicks Connect endpoint. It is ref
 
 == Changelog ==
 
-= Unreleased =
+= 0.2.0 =
+* Blicks tools: when Blicks is active, a connection also gets Blicks' block catalog, design system, validator and layout tools (blicks-*), held to its access areas and the posts it covers.
 * Variants: build alternatives of a page privately, preview them in the page's own template, keep one.
 * Drafts of headers, footers and templates: an app builds on a variant of the part, previews it on a real page in place of the original, and puts it live with design-update-part.
 * Variants keep revisions, so each write to one can be undone.
+* A page's preview can show draft headers and footers in place of the live ones.
 * Post lock: an app can mark a post while it works on it; the block editor then shows a notice and pauses saving.
 * Fix: a fatal error when another plugin asks for the current user while plugins load.
 * Fix: no translation notice in responses when WP_DEBUG is on.
+* Fix: a fatal error when listing only templates or only template parts.
 
 = 0.1.0 =
 * First version: connections, access areas, the MCP endpoint and the audit log.
