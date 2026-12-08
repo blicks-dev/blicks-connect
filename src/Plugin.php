@@ -57,5 +57,6 @@ final class Plugin {
 		Abilities\Previews::define();
 		Abilities\Variants::define();
 		Abilities\Locks::define();
+		Abilities\Blicks::define();
 	}
 }

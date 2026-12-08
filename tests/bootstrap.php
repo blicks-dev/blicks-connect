@@ -82,3 +82,22 @@ if ( ! function_exists( 'is_wp_error' ) ) {
 
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';
+
+if ( ! class_exists( 'WP_Error' ) ) {
+	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+	class WP_Error { // phpcs:ignore
+		public function __construct( private string $code = '', private string $message = '', private mixed $data = null ) {}
+
+		public function get_error_code(): string {
+			return $this->code;
+		}
+
+		public function get_error_message(): string {
+			return $this->message;
+		}
+
+		public function get_error_data(): mixed {
+			return $this->data;
+		}
+	}
+}

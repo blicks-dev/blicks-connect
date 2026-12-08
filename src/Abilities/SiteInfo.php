@@ -28,7 +28,7 @@ final class SiteInfo {
 			'get-site-info',
 			[
 				'label'       => __( 'Get site info', 'blicks-connect' ),
-				'description' => __( 'The site\'s name, address, WordPress version and active theme, and the access areas this connection holds (each with its level, the post types content covers, and any posts it is limited to). Call this first.', 'blicks-connect' ),
+				'description' => __( 'The site\'s name, address, WordPress version and active theme, whether Blicks is active (its version, with the blicks-* tools offered), and the access areas this connection holds (each with its level, the post types content covers, and any posts it is limited to). Call this first.', 'blicks-connect' ),
 				'area'        => '',
 				'level'       => '',
 				'readonly'    => true,
@@ -38,6 +38,7 @@ final class SiteInfo {
 						'name'       => [ 'type' => 'string' ],
 						'url'        => [ 'type' => 'string' ],
 						'wordpress'  => [ 'type' => 'string' ],
+						'blicks'     => [ 'type' => [ 'string', 'null' ] ],
 						'theme'      => [ 'type' => 'object' ],
 						'connection' => [ 'type' => 'object' ],
 					],
@@ -64,6 +65,7 @@ final class SiteInfo {
 			'name'       => get_bloginfo( 'name' ),
 			'url'        => home_url( '/' ),
 			'wordpress'  => get_bloginfo( 'version' ),
+			'blicks'     => Blicks::available() ? Blicks::version() ?? '' : null,
 			'theme'      => [
 				'name'       => $theme->get( 'Name' ),
 				'stylesheet' => $theme->get_stylesheet(),
