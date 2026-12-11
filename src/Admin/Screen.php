@@ -215,6 +215,28 @@ final class Screen {
 	// Views
 	// -------------------------------------------------------------------------------------------
 
+	/** Icons the screen draws, as SVG path data on a 24px grid. Fixed markup, never input. */
+	private const ICONS = [
+		'plus'    => '<path d="M12 5v14M5 12h14"/>',
+		'copy'    => '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+		'check'   => '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+		'warning' => '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/>',
+		'error'   => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5"/>',
+		'info'    => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
+		'back'    => '<path d="M9 6 3 12l6 6M3 12h13a5 5 0 0 1 5 5v1"/>',
+		'link'    => '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+	];
+
+	/** Print one of {@see self::ICONS}, hidden from assistive technology. */
+	public static function icon( string $name ): void {
+		if ( ! isset( self::ICONS[ $name ] ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup from a class constant.
+		echo '<svg class="bc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . self::ICONS[ $name ] . '</svg>';
+	}
+
 	public static function render(): void {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			return;
@@ -224,6 +246,7 @@ final class Screen {
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : '';
 		$id = isset( $_GET['connection'] ) ? sanitize_text_field( wp_unslash( $_GET['connection'] ) ) : '';
 		$notice = isset( $_GET['notice'] ) ? sanitize_key( wp_unslash( $_GET['notice'] ) ) : '';
+		$log = isset( $_GET['log'] ) ? sanitize_text_field( wp_unslash( $_GET['log'] ) ) : '';
 		// phpcs:enable
 
 		if ( 'authorize' === $view ) {
@@ -232,33 +255,77 @@ final class Screen {
 			return;
 		}
 
+		$editing = 'edit' === $view ? Connections::get( $id ) : null;
+
 		echo '<div class="wrap">';
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Blicks Connect', 'blicks-connect' ) . '</h1>';
-
-		if ( '' === $view ) {
-			printf( ' <a href="%s" class="page-title-action">%s</a>', esc_url( self::url( [ 'view' => 'new' ] ) ), esc_html__( 'Add connection', 'blicks-connect' ) );
-		}
-
+		// WordPress places other plugins' notices after this line; the screen's own follow it.
 		echo '<hr class="wp-header-end">';
-
-		if ( ! Server::available() ) {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'The MCP endpoint cannot start: this site needs WordPress 6.9 or later, which includes the Abilities API.', 'blicks-connect' ) . '</p></div>';
-		}
-
-		self::renderNotice( $notice );
+		echo '<div class="bc">';
 
 		if ( null !== self::$created ) {
 			self::renderSecret( self::$created );
-			self::renderList();
 		} elseif ( 'new' === $view ) {
-			self::renderForm( null );
-		} elseif ( 'edit' === $view && null !== Connections::get( $id ) ) {
-			self::renderForm( Connections::get( $id ) );
+			self::renderForm( null, $notice );
+		} elseif ( null !== $editing ) {
+			self::renderForm( $editing, $notice );
 		} else {
-			self::renderList();
+			self::renderList( $notice, $log );
+		}
+
+		echo '</div></div>';
+	}
+
+	/** The page head: an optional trail back to the list, the title, one sentence, one action. */
+	private static function renderHead( string $title, string $lead, bool $trail = false, string $action = '' ): void {
+		echo '<div class="bc-head"><div>';
+
+		if ( $trail ) {
+			printf(
+				'<div class="bc-crumb"><a href="%s">%s</a> / %s</div>',
+				esc_url( self::url() ),
+				esc_html__( 'Blicks Connect', 'blicks-connect' ),
+				esc_html( $title )
+			);
+		}
+
+		echo '<h1>' . esc_html( $title ) . '</h1>';
+		echo '<p>' . esc_html( $lead ) . '</p>';
+		echo '</div>';
+
+		if ( '' !== $action ) {
+			printf( '<a class="bc-btn is-primary" href="%s">', esc_url( self::url( [ 'view' => 'new' ] ) ) );
+			self::icon( 'plus' );
+			echo esc_html( $action ) . '</a>';
 		}
 
 		echo '</div>';
+
+		if ( ! Server::available() ) {
+			self::alert( 'error', __( 'The MCP endpoint cannot start: this site needs WordPress 6.9 or later, which includes the Abilities API.', 'blicks-connect' ) );
+		}
+	}
+
+	/**
+	 * A message in the screen's own style.
+	 *
+	 * @param string $type `success`, `warn`, `error` or `info`.
+	 */
+	private static function alert( string $type, string $message, string $title = '' ): void {
+		$icon = [
+			'success' => 'check',
+			'warn'    => 'warning',
+			'error'   => 'error',
+		][ $type ] ?? 'info';
+
+		printf( '<div class="bc-alert is-%s" role="%s">', esc_attr( $type ), 'error' === $type ? 'alert' : 'status' );
+		self::icon( $icon );
+		echo '<p>';
+
+		if ( '' !== $title ) {
+			echo '<strong>' . esc_html( $title ) . '</strong>';
+		}
+
+		echo esc_html( $message ) . '</p></div>';
 	}
 
 	private static function renderNotice( string $notice ): void {
@@ -278,9 +345,22 @@ final class Screen {
 		}
 
 		if ( isset( $messages[ $notice ] ) ) {
-			[ $type, $message ] = $messages[ $notice ];
-			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr( $type ), esc_html( $message ) );
+			self::alert( ...$messages[ $notice ] );
 		}
+	}
+
+	/**
+	 * A button that copies the text of the element `$target` names. Hidden until the script runs,
+	 * since it does nothing without it.
+	 */
+	private static function copyButton( string $target, string $label ): void {
+		printf( '<button type="button" class="bc-btn is-small" data-bc-copy="%s" hidden>', esc_attr( $target ) );
+		self::icon( 'copy' );
+		printf(
+			'<span class="bc-copy-label">%s</span><span class="screen-reader-text"> %s</span></button>',
+			esc_html__( 'Copy', 'blicks-connect' ),
+			esc_html( $label )
+		);
 	}
 
 	/** @param array{password: string, username: string, name: string} $secret */
@@ -300,20 +380,44 @@ final class Screen {
 			JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
 		);
 
-		echo '<div class="notice notice-success"><p><strong>';
-		/* translators: %s: the connection's name. */
-		printf( esc_html__( 'Connection "%s" created. Copy these details now: the password is shown only once.', 'blicks-connect' ), esc_html( $secret['name'] ) );
-		echo '</strong></p>';
-		echo '<table class="form-table" role="presentation"><tbody>';
-		printf( '<tr><th>%s</th><td><code>%s</code></td></tr>', esc_html__( 'Endpoint', 'blicks-connect' ), esc_html( Server::url() ) );
-		printf( '<tr><th>%s</th><td><code>%s</code></td></tr>', esc_html__( 'Username', 'blicks-connect' ), esc_html( $secret['username'] ) );
-		printf( '<tr><th>%s</th><td><code>%s</code></td></tr>', esc_html__( 'Password', 'blicks-connect' ), esc_html( $secret['password'] ) );
-		printf(
-			'<tr><th>%s</th><td><textarea class="large-text code" rows="10" readonly data-blicks-connect-select>%s</textarea></td></tr>',
-			esc_html__( 'MCP client config', 'blicks-connect' ),
-			esc_textarea( (string) $config )
+		self::renderHead(
+			/* translators: %s: the connection's name. */
+			sprintf( __( '%s is connected', 'blicks-connect' ), $secret['name'] ),
+			__( 'Paste these details into the app now.', 'blicks-connect' ),
+			true
 		);
-		echo '</tbody></table></div>';
+
+		echo '<div class="bc-stack">';
+		self::alert(
+			'warn',
+			__( 'It is not stored in a form anyone can read back. If you lose it, revoke this connection and add a new one.', 'blicks-connect' ),
+			__( 'The password is shown only this once.', 'blicks-connect' )
+		);
+
+		$rows = [
+			'bc-secret-endpoint' => [ __( 'Endpoint', 'blicks-connect' ), Server::url(), '' ],
+			'bc-secret-username' => [ __( 'Username', 'blicks-connect' ), $secret['username'], '' ],
+			'bc-secret-password' => [ __( 'Password', 'blicks-connect' ), $secret['password'], ' is-secret' ],
+		];
+
+		echo '<div class="bc-panel"><dl class="bc-creds">';
+
+		foreach ( $rows as $key => [ $label, $value, $class ] ) {
+			echo '<div class="bc-cred">';
+			printf( '<dt>%s</dt><dd id="%s"%s>%s</dd><dd>', esc_html( $label ), esc_attr( $key ), '' !== $class ? ' class="' . esc_attr( trim( $class ) ) . '"' : '', esc_html( $value ) );
+			self::copyButton( $key, $label );
+			echo '</dd></div>';
+		}
+
+		echo '</dl></div>';
+
+		echo '<div class="bc-code"><div class="bc-code-head"><span>' . esc_html__( 'MCP client config · JSON', 'blicks-connect' ) . '</span>';
+		self::copyButton( 'bc-secret-config', __( 'MCP client config', 'blicks-connect' ) );
+		echo '</div>';
+		printf( '<pre id="bc-secret-config" tabindex="0" aria-label="%s">%s</pre></div>', esc_attr__( 'MCP client config', 'blicks-connect' ), esc_html( (string) $config ) );
+
+		printf( '<div class="bc-actions"><a class="bc-btn is-primary" href="%s">%s</a></div>', esc_url( self::url() ), esc_html__( 'I have copied them', 'blicks-connect' ) );
+		echo '</div>';
 	}
 
 	/** The key the site goes under in an MCP client's config: the site's name as a slug. */
@@ -323,123 +427,230 @@ final class Screen {
 		return '' !== $key ? $key : 'site';
 	}
 
-	private static function renderList(): void {
+	private static function renderList( string $notice, string $log ): void {
 		$connections = Connections::all();
 		$now = time();
 
+		self::renderHead(
+			__( 'Blicks Connect', 'blicks-connect' ),
+			__( 'Let an AI app work on this site through MCP. Each connection reaches only the areas you choose, and you can pause or revoke it at any time.', 'blicks-connect' ),
+			false,
+			__( 'Add connection', 'blicks-connect' )
+		);
+		self::renderNotice( $notice );
+
+		echo '<div class="bc-endpoint"><strong>' . esc_html__( 'Endpoint', 'blicks-connect' ) . '</strong>';
+		echo '<code id="bc-endpoint">' . esc_html( Server::url() ) . '</code>';
+		self::copyButton( 'bc-endpoint', __( 'Endpoint', 'blicks-connect' ) );
+		echo '</div>';
+
 		if ( [] === $connections ) {
-			echo '<p>' . esc_html__( 'No connections yet. A connection lets one AI app use this site through MCP, limited to the areas you choose.', 'blicks-connect' ) . '</p>';
+			echo '<div class="bc-empty"><p>' . esc_html__( 'No connections yet. A connection lets one AI app use this site through MCP, limited to the areas you choose.', 'blicks-connect' ) . '</p>';
+			printf( '<a class="bc-btn is-primary" href="%s">', esc_url( self::url( [ 'view' => 'new' ] ) ) );
+			self::icon( 'plus' );
+			echo esc_html__( 'Add connection', 'blicks-connect' ) . '</a></div>';
 		} else {
-			echo '<table class="widefat striped"><thead><tr>';
-
-			foreach ( [ __( 'Name', 'blicks-connect' ), __( 'Acts as', 'blicks-connect' ), __( 'Access', 'blicks-connect' ), __( 'Status', 'blicks-connect' ), __( 'Last used', 'blicks-connect' ), '' ] as $heading ) {
-				echo '<th>' . esc_html( $heading ) . '</th>';
-			}
-
-			echo '</tr></thead><tbody>';
+			printf( '<ul class="bc-conns" aria-label="%s">', esc_attr__( 'Connections', 'blicks-connect' ) );
 
 			foreach ( $connections as $connection ) {
-				$user = get_userdata( $connection->userId );
-
-				echo '<tr>';
-				printf(
-					'<td><strong><a href="%s">%s</a></strong>%s</td>',
-					esc_url(
-						self::url(
-							[
-								'view' => 'edit',
-								'connection' => $connection->id,
-							]
-						)
-					),
-					esc_html( $connection->name ),
-					'oauth' === $connection->kind ? ' <span class="description">' . esc_html__( '(signed in with OAuth)', 'blicks-connect' ) . '</span>' : ''
-				);
-				echo '<td>' . esc_html( $user ? $user->user_login : '—' ) . '</td>';
-				echo '<td>' . esc_html( self::summary( $connection->profile ) ) . '</td>';
-				echo '<td>' . esc_html( self::status( $connection, $now ) ) . '</td>';
-				echo '<td>' . esc_html( $connection->lastUsed > 0 ? human_time_diff( $connection->lastUsed, $now ) . ' ' . __( 'ago', 'blicks-connect' ) : __( 'Never', 'blicks-connect' ) ) . '</td>';
-				echo '<td>';
-				self::actionButton( $connection->paused ? 'resume' : 'pause', $connection->id, $connection->paused ? __( 'Resume', 'blicks-connect' ) : __( 'Pause', 'blicks-connect' ) );
-				self::actionButton( 'revoke', $connection->id, __( 'Revoke', 'blicks-connect' ), __( 'Revoke this connection? The app loses access at once and its password is deleted.', 'blicks-connect' ) );
-				echo '</td></tr>';
+				self::renderConnection( $connection, $now );
 			}
 
-			echo '</tbody></table>';
+			echo '</ul>';
 		}
 
-		self::renderLog( $connections );
+		self::renderLog( $connections, isset( $connections[ $log ] ) ? $log : '', $now );
+	}
+
+	private static function renderConnection( Connection $connection, int $now ): void {
+		$user = get_userdata( $connection->userId );
+		$active = $connection->isActive( $now );
+		$editUrl = self::url(
+			[
+				'view'       => 'edit',
+				'connection' => $connection->id,
+			]
+		);
+
+		[ $tone, $status ] = self::status( $connection, $now );
+
+		$meta = [
+			/* translators: %s: a WordPress username. */
+			sprintf( __( 'As %s', 'blicks-connect' ), $user ? $user->user_login : '—' ),
+			'oauth' === $connection->kind ? __( 'Signed in with OAuth', 'blicks-connect' ) : __( 'Password', 'blicks-connect' ),
+			self::expiry( $connection, $now ),
+			$connection->lastUsed > 0
+				/* translators: %s: how long ago, e.g. "4 mins". */
+				? sprintf( __( 'Used %s ago', 'blicks-connect' ), human_time_diff( $connection->lastUsed, $now ) )
+				: __( 'Never used', 'blicks-connect' ),
+		];
+
+		printf( '<li class="bc-conn%s">', $active ? '' : ' is-inactive' );
+
+		echo '<div class="bc-conn-name">';
+		printf( '<a href="%s">%s</a>', esc_url( $editUrl ), esc_html( $connection->name ) );
+		printf( '<span class="bc-badge has-dot is-%s">%s</span>', esc_attr( $tone ), esc_html( $status ) );
+		echo '<div class="bc-conn-meta">' . esc_html( implode( ' · ', $meta ) ) . '</div>';
+		echo '</div>';
+
+		printf( '<ul class="bc-chips" aria-label="%s">', esc_attr__( 'Access', 'blicks-connect' ) );
+
+		$any = false;
+
+		foreach ( Areas::all() as $slug => $area ) {
+			$level = $connection->profile->level( $slug );
+
+			if ( Areas::OFF === $level ) {
+				continue;
+			}
+
+			$any = true;
+			printf(
+				'<li%s>%s <strong>%s</strong></li>',
+				'live' === $level ? ' class="is-live"' : '',
+				esc_html( $area['label'] ),
+				esc_html( Areas::levelLabel( $level ) )
+			);
+		}
+
+		if ( ! $any ) {
+			echo '<li>' . esc_html__( 'Site info only', 'blicks-connect' ) . '</li>';
+		}
+
+		echo '</ul>';
+
+		echo '<div class="bc-conn-actions">';
+		printf(
+			'<a class="bc-btn is-small is-ghost" href="%s">%s<span class="screen-reader-text"> %s</span></a>',
+			esc_url( $editUrl ),
+			esc_html__( 'Edit', 'blicks-connect' ),
+			esc_html( $connection->name )
+		);
+
+		if ( ! $connection->isExpired( $now ) ) {
+			self::actionButton( $connection->paused ? 'resume' : 'pause', $connection, $connection->paused ? __( 'Resume', 'blicks-connect' ) : __( 'Pause', 'blicks-connect' ) );
+		}
+
+		self::actionButton( 'revoke', $connection, __( 'Revoke', 'blicks-connect' ), __( 'Revoke this connection? The app loses access at once and its password is deleted.', 'blicks-connect' ) );
+		echo '</div></li>';
 	}
 
 	/** @param array<string, Connection> $connections */
-	private static function renderLog( array $connections ): void {
-		$rows = Audit::recent( 50 );
+	private static function renderLog( array $connections, string $only, int $now ): void {
+		$rows = Audit::recent( 50, $only );
 
-		echo '<h2>' . esc_html__( 'Recent activity', 'blicks-connect' ) . '</h2>';
+		echo '<div class="bc-section-head"><h2 id="bc-activity">' . esc_html__( 'Recent activity', 'blicks-connect' ) . '</h2>';
+
+		if ( count( $connections ) > 1 || '' !== $only ) {
+			printf( '<form class="bc-filter" method="get" action="%s">', esc_url( admin_url( 'options-general.php' ) ) );
+			printf( '<input type="hidden" name="page" value="%s">', esc_attr( self::SLUG ) );
+			echo '<label for="bc-log">' . esc_html__( 'Show', 'blicks-connect' ) . '</label><select id="bc-log" name="log">';
+			echo '<option value="">' . esc_html__( 'All connections', 'blicks-connect' ) . '</option>';
+
+			foreach ( $connections as $connection ) {
+				printf( '<option value="%s"%s>%s</option>', esc_attr( $connection->id ), selected( $only, $connection->id, false ), esc_html( $connection->name ) );
+			}
+
+			echo '</select><button type="submit" class="bc-btn is-small">' . esc_html__( 'Filter', 'blicks-connect' ) . '</button></form>';
+		}
+
+		echo '</div>';
 
 		if ( [] === $rows ) {
-			echo '<p>' . esc_html__( 'Nothing yet. Every call a connection makes is listed here, allowed or refused, for 90 days.', 'blicks-connect' ) . '</p>';
+			echo '<div class="bc-empty"><p>' . esc_html(
+				'' !== $only
+					? __( 'This connection has made no calls yet.', 'blicks-connect' )
+					: __( 'Nothing yet. Every call a connection makes is listed here, allowed or refused, for 90 days.', 'blicks-connect' )
+			) . '</p></div>';
 
 			return;
 		}
 
-		echo '<table class="widefat striped"><thead><tr>';
+		$outcomes = [
+			'ok'     => [ 'success', __( 'Allowed', 'blicks-connect' ) ],
+			'denied' => [ 'error', __( 'Refused', 'blicks-connect' ) ],
+			'error'  => [ 'warn', __( 'Error', 'blicks-connect' ) ],
+		];
 
-		foreach ( [ __( 'When (UTC)', 'blicks-connect' ), __( 'Connection', 'blicks-connect' ), __( 'Ability', 'blicks-connect' ), __( 'Result', 'blicks-connect' ), __( 'Detail', 'blicks-connect' ), __( 'Time', 'blicks-connect' ) ] as $heading ) {
-			echo '<th>' . esc_html( $heading ) . '</th>';
+		echo '<div class="bc-table-wrap"><table class="bc-table" aria-labelledby="bc-activity"><thead><tr>';
+
+		foreach ( [ __( 'When', 'blicks-connect' ), __( 'Connection', 'blicks-connect' ), __( 'Ability', 'blicks-connect' ), __( 'Result', 'blicks-connect' ), __( 'Detail', 'blicks-connect' ), __( 'Time', 'blicks-connect' ) ] as $heading ) {
+			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 
 		echo '</tr></thead><tbody>';
 
 		foreach ( $rows as $row ) {
 			$name = isset( $connections[ $row['connection_id'] ] ) ? $connections[ $row['connection_id'] ]->name : __( '(removed)', 'blicks-connect' );
+			$at = strtotime( $row['created'] . ' UTC' );
+			[ $tone, $label ] = $outcomes[ $row['outcome'] ] ?? [ '', $row['outcome'] ];
 
 			echo '<tr>';
-			echo '<td>' . esc_html( $row['created'] ) . '</td>';
+			printf(
+				'<td class="bc-when"><time datetime="%s" title="%s">%s</time></td>',
+				esc_attr( false !== $at ? gmdate( 'c', $at ) : '' ),
+				esc_attr( $row['created'] . ' UTC' ),
+				/* translators: %s: how long ago, e.g. "4 mins". */
+				esc_html( false !== $at ? sprintf( __( '%s ago', 'blicks-connect' ), human_time_diff( $at, $now ) ) : $row['created'] )
+			);
 			echo '<td>' . esc_html( $name ) . '</td>';
-			echo '<td><code>' . esc_html( $row['ability'] ) . '</code></td>';
-			echo '<td>' . esc_html( $row['outcome'] ) . '</td>';
-			echo '<td>' . esc_html( $row['detail'] ) . '</td>';
-			echo '<td>' . esc_html( $row['duration_ms'] . ' ms' ) . '</td>';
+			echo '<td class="bc-ability"><code>' . esc_html( $row['ability'] ) . '</code></td>';
+			printf( '<td><span class="bc-badge%s">%s</span></td>', '' !== $tone ? ' is-' . esc_attr( $tone ) : '', esc_html( $label ) );
+			echo '<td class="bc-detail">' . esc_html( $row['detail'] ) . '</td>';
+			echo '<td class="bc-num">' . esc_html( $row['duration_ms'] . ' ms' ) . '</td>';
 			echo '</tr>';
 		}
 
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 	}
 
-	/** The screen's two small behaviours: select the config on click, confirm before revoking. */
+	/** The screen's stylesheet and script, from the plugin's own files. */
 	public static function enqueue( string $hook ): void {
 		if ( 'settings_page_' . self::SLUG !== $hook ) {
 			return;
 		}
 
-		wp_register_script( 'blicks-connect-admin', false, [], BLICKS_CONNECT_VERSION, true );
-		wp_enqueue_script( 'blicks-connect-admin' );
-		wp_add_inline_script(
+		wp_enqueue_style( 'blicks-connect-admin', plugins_url( 'resources/admin.css', BLICKS_CONNECT_FILE ), [], BLICKS_CONNECT_VERSION );
+		wp_enqueue_script( 'blicks-connect-admin', plugins_url( 'resources/admin.js', BLICKS_CONNECT_FILE ), [ 'wp-a11y' ], BLICKS_CONNECT_VERSION, true );
+		wp_localize_script(
 			'blicks-connect-admin',
-			"document.addEventListener('click',function(e){var t=e.target;if(!(t instanceof Element))return;if(t.matches('[data-blicks-connect-select]')){t.select();}var b=t.closest('[data-blicks-connect-confirm]');if(b&&!window.confirm(b.getAttribute('data-blicks-connect-confirm'))){e.preventDefault();}});"
+			'blicksConnectAdmin',
+			[
+				'copied'     => __( 'Copied', 'blicks-connect' ),
+				'copyFailed' => __( 'Could not copy. Select the text and copy it yourself.', 'blicks-connect' ),
+			]
 		);
 	}
 
-	private static function actionButton( string $action, string $id, string $label, string $confirm = '' ): void {
-		printf( '<form method="post" action="%s" style="display:inline">', esc_url( admin_url( 'admin-post.php' ) ) );
+	private static function actionButton( string $action, Connection $connection, string $label, string $confirm = '' ): void {
+		printf( '<form class="bc-inline-form" method="post" action="%s">', esc_url( admin_url( 'admin-post.php' ) ) );
 		printf( '<input type="hidden" name="action" value="%s">', esc_attr( 'blicks_connect_' . $action ) );
-		printf( '<input type="hidden" name="connection" value="%s">', esc_attr( $id ) );
-		wp_nonce_field( 'blicks_connect_' . $action );
+		printf( '<input type="hidden" name="connection" value="%s">', esc_attr( $connection->id ) );
+		// Not wp_nonce_field(): it gives every field the id `_wpnonce`, repeated once per button.
+		printf( '<input type="hidden" name="_wpnonce" value="%s">', esc_attr( wp_create_nonce( 'blicks_connect_' . $action ) ) );
 		printf(
-			'<button type="submit" class="button button-small%s"%s>%s</button> ',
-			'revoke' === $action ? ' button-link-delete' : '',
-			'' !== $confirm ? ' data-blicks-connect-confirm="' . esc_attr( $confirm ) . '"' : '',
-			esc_html( $label )
+			'<button type="submit" class="bc-btn is-small is-ghost%s"%s>%s<span class="screen-reader-text"> %s</span></button>',
+			'revoke' === $action ? ' is-danger' : '',
+			'' !== $confirm ? ' data-bc-confirm="' . esc_attr( $confirm ) . '"' : '',
+			esc_html( $label ),
+			esc_html( $connection->name )
 		);
 		echo '</form>';
 	}
 
-	private static function renderForm( ?Connection $connection ): void {
+	private static function renderForm( ?Connection $connection, string $notice ): void {
 		$profile = null !== $connection ? $connection->profile : Profile::none();
 		$action = null !== $connection ? 'update' : 'create';
 
-		echo '<h2>' . esc_html( null !== $connection ? __( 'Edit connection', 'blicks-connect' ) : __( 'Add connection', 'blicks-connect' ) ) . '</h2>';
+		self::renderHead(
+			null !== $connection ? $connection->name : __( 'Add connection', 'blicks-connect' ),
+			null !== $connection
+				? __( 'Change what this connection may reach. It applies from the app’s next call.', 'blicks-connect' )
+				: __( 'You get a username and password for the app at the end. Start with less; you can widen it later.', 'blicks-connect' ),
+			true
+		);
+		self::renderNotice( $notice );
+
 		// Creating posts back to this page, so the new password is shown in the answer and never
 		// stored; every other action goes through admin-post.php.
 		printf( '<form method="post" action="%s">', esc_url( null !== $connection ? admin_url( 'admin-post.php' ) : self::url() ) );
@@ -451,17 +662,21 @@ final class Screen {
 
 		wp_nonce_field( 'blicks_connect_' . $action );
 
-		echo '<table class="form-table" role="presentation"><tbody>';
+		echo '<div class="bc-stack"><div class="bc-panel"><h2>' . esc_html__( 'Connection', 'blicks-connect' ) . '</h2>';
 		printf(
-			'<tr><th><label for="bc-name">%s</label></th><td><input id="bc-name" name="name" class="regular-text" required value="%s" placeholder="%s"><p class="description">%s</p></td></tr>',
+			'<div class="bc-row"><label class="bc-label" for="bc-name">%s<span class="bc-help">%s</span></label><div><input type="text" id="bc-name" name="name" required value="%s" placeholder="%s"></div></div>',
 			esc_html__( 'Name', 'blicks-connect' ),
+			esc_html__( 'The app this connection is for, so you can tell them apart.', 'blicks-connect' ),
 			esc_attr( null !== $connection ? $connection->name : '' ),
-			esc_attr__( 'Claude Desktop', 'blicks-connect' ),
-			esc_html__( 'The app this connection is for, so you can tell them apart.', 'blicks-connect' )
+			esc_attr__( 'Claude Desktop', 'blicks-connect' )
 		);
 
 		if ( null === $connection ) {
-			echo '<tr><th><label for="bc-user">' . esc_html__( 'Acts as', 'blicks-connect' ) . '</label></th><td>';
+			printf(
+				'<div class="bc-row"><label class="bc-label" for="bc-user">%s<span class="bc-help">%s</span></label><div>',
+				esc_html__( 'Acts as', 'blicks-connect' ),
+				esc_html__( 'It can never do more than this account. Choose the least powerful one that does the job.', 'blicks-connect' )
+			);
 			wp_dropdown_users(
 				[
 					'name'             => 'user',
@@ -471,106 +686,196 @@ final class Screen {
 					'include_selected' => true,
 				]
 			);
-			echo '<p class="description">' . esc_html__( 'The connection can never do more than this account can. Choose the least powerful account that does the job.', 'blicks-connect' ) . '</p></td></tr>';
+			echo '</div></div>';
 
 			self::renderLifetime();
+		} else {
+			$user = get_userdata( $connection->userId );
+			$now = time();
+
+			printf(
+				'<div class="bc-row"><span class="bc-label">%s</span><div class="bc-label">%s <span class="bc-help">%s</span></div></div>',
+				esc_html__( 'Acts as', 'blicks-connect' ),
+				esc_html( $user ? $user->user_login : '—' ),
+				esc_html( self::expiry( $connection, $now ) . ' · ' . ( 'oauth' === $connection->kind ? __( 'Signed in with OAuth', 'blicks-connect' ) : __( 'Password', 'blicks-connect' ) ) )
+			);
 		}
+
+		echo '</div>';
 
 		self::renderAreas( $profile );
 
-		echo '</tbody></table>';
-		submit_button( null !== $connection ? __( 'Save changes', 'blicks-connect' ) : __( 'Create connection', 'blicks-connect' ) );
-		printf( '<a href="%s">%s</a>', esc_url( self::url() ), esc_html__( 'Back to connections', 'blicks-connect' ) );
-		echo '</form>';
+		echo '</div><div class="bc-actions">';
+		printf( '<button type="submit" class="bc-btn is-primary">%s</button>', esc_html( null !== $connection ? __( 'Save changes', 'blicks-connect' ) : __( 'Create connection', 'blicks-connect' ) ) );
+		printf( '<a class="bc-btn is-ghost" href="%s">%s</a>', esc_url( self::url() ), esc_html__( 'Cancel', 'blicks-connect' ) );
+		echo '</div></form>';
+	}
+
+	/**
+	 * A row of radio buttons styled as one segmented control.
+	 *
+	 * @param array<string, string> $options value => label.
+	 * @param array<string, string> $means   value => what that choice allows, said under the row.
+	 */
+	private static function segmented( string $id, string $name, string $legend, array $options, string $current, array $means = [] ): void {
+		printf(
+			'<fieldset class="bc-seg" id="%s"%s><legend>%s</legend>',
+			esc_attr( $id ),
+			[] !== $means ? ' aria-describedby="' . esc_attr( $id . '-means' ) . '"' : '',
+			esc_html( $legend )
+		);
+
+		foreach ( $options as $value => $label ) {
+			printf(
+				'<label><input type="radio" name="%s" value="%s"%s%s><span>%s</span></label>',
+				esc_attr( $name ),
+				esc_attr( (string) $value ),
+				checked( $current, (string) $value, false ),
+				isset( $means[ $value ] ) ? ' data-bc-means="' . esc_attr( $means[ $value ] ) . '"' : '',
+				esc_html( $label )
+			);
+		}
+
+		echo '</fieldset>';
+
+		if ( [] !== $means ) {
+			printf( '<p class="bc-means" id="%s" aria-live="polite">%s</p>', esc_attr( $id . '-means' ), esc_html( $means[ $current ] ?? '' ) );
+		}
 	}
 
 	/** The "Expires after" row, shared with the OAuth consent screen. */
 	public static function renderLifetime(): void {
-		echo '<tr><th><label for="bc-days">' . esc_html__( 'Expires after', 'blicks-connect' ) . '</label></th><td><select id="bc-days" name="days">';
+		$options = [];
 
 		foreach ( self::LIFETIMES as $days ) {
+			$options[ (string) $days ] = match ( $days ) {
+				0       => __( 'Never', 'blicks-connect' ),
+				365     => __( '1 year', 'blicks-connect' ),
+				/* translators: %d: number of days. */
+				default => sprintf( _n( '%d day', '%d days', $days, 'blicks-connect' ), $days ),
+			};
+		}
+
+		echo '<div class="bc-row"><span class="bc-label" id="bc-days-label" aria-hidden="true">' . esc_html__( 'Expires after', 'blicks-connect' ) . '</span><div>';
+		self::segmented( 'bc-days', 'days', __( 'Expires after', 'blicks-connect' ), $options, (string) Connections::DEFAULT_DAYS );
+		echo '</div></div>';
+	}
+
+	/** The access panel, one row per area; shared with the OAuth consent screen. */
+	public static function renderAreas( Profile $profile ): void {
+		echo '<div class="bc-panel"><h2>' . esc_html__( 'Access', 'blicks-connect' ) . '</h2>';
+		echo '<p class="bc-sub">' . esc_html__( 'Site info is always readable. Plugins, themes, users and files never are.', 'blicks-connect' ) . '</p>';
+
+		foreach ( Areas::all() as $slug => $area ) {
+			$builtIn = '' !== self::areaHelp( $slug );
+			$options = [];
+			$means = [];
+
+			foreach ( $area['levels'] as $level ) {
+				$options[ $level ] = Areas::levelLabel( $level );
+				$means[ $level ] = self::levelHelp( $slug, $level );
+			}
+
+			echo '<div class="bc-row bc-area">';
+			printf( '<span class="bc-label" aria-hidden="true">%s', esc_html( $area['label'] ) );
+
+			if ( $builtIn ) {
+				echo '<span class="bc-help">' . esc_html( self::areaHelp( $slug ) ) . '</span>';
+			} else {
+				echo '<span class="bc-tag">' . esc_html__( 'Add-on', 'blicks-connect' ) . '</span>';
+			}
+
+			echo '</span><div>';
+			self::segmented( 'bc-' . $slug, 'levels[' . $slug . ']', $area['label'], $options, $profile->level( $slug ), $means );
+
+			if ( 'content' === $slug ) {
+				self::renderScope( $profile );
+			}
+
+			echo '</div></div>';
+		}
+
+		echo '</div>';
+	}
+
+	/** Content's narrowing: which post types, and optionally which posts. */
+	private static function renderScope( Profile $profile ): void {
+		echo '<div class="bc-scope"><fieldset class="bc-checks"><legend>' . esc_html__( 'Post types', 'blicks-connect' ) . '</legend>';
+
+		foreach ( self::postTypes() as $type => $label ) {
 			printf(
-				'<option value="%d"%s>%s</option>',
-				(int) $days,
-				selected( Connections::DEFAULT_DAYS, $days, false ),
-				esc_html(
-					0 === $days
-						? __( 'Never', 'blicks-connect' )
-						/* translators: %d: number of days. */
-						: sprintf( _n( '%d day', '%d days', $days, 'blicks-connect' ), $days )
-				)
+				'<label><input type="checkbox" name="postTypes[]" value="%s"%s> %s</label>',
+				esc_attr( $type ),
+				checked( in_array( $type, $profile->postTypes(), true ), true, false ),
+				esc_html( $label )
 			);
 		}
 
-		echo '</select></td></tr>';
+		echo '</fieldset><div>';
+		printf(
+			'<label for="bc-post-ids">%s <span class="bc-help">%s</span></label><input type="text" id="bc-post-ids" name="postIds" value="%s" placeholder="12, 48" inputmode="numeric">',
+			esc_html__( 'Only these post IDs', 'blicks-connect' ),
+			esc_html__( 'Optional. Separate IDs with commas.', 'blicks-connect' ),
+			esc_attr( implode( ', ', $profile->postIds() ) )
+		);
+		echo '</div></div>';
 	}
 
-	/** One row per access area, shared with the OAuth consent screen. */
-	public static function renderAreas( Profile $profile ): void {
-		foreach ( Areas::all() as $slug => $area ) {
-			printf( '<tr><th><label for="bc-%1$s">%2$s</label></th><td><select id="bc-%1$s" name="levels[%1$s]">', esc_attr( $slug ), esc_html( $area['label'] ) );
-
-			foreach ( $area['levels'] as $level ) {
-				printf( '<option value="%s"%s>%s</option>', esc_attr( $level ), selected( $profile->level( $slug ), $level, false ), esc_html( Areas::levelLabel( $level ) ) );
-			}
-
-			echo '</select>';
-
-			if ( 'content' === $slug ) {
-				echo '<fieldset style="margin-top:8px"><legend class="screen-reader-text">' . esc_html__( 'Post types', 'blicks-connect' ) . '</legend>';
-
-				foreach ( self::postTypes() as $type => $label ) {
-					printf(
-						'<label style="margin-right:12px"><input type="checkbox" name="postTypes[]" value="%s"%s> %s</label>',
-						esc_attr( $type ),
-						checked( in_array( $type, $profile->postTypes(), true ), true, false ),
-						esc_html( $label )
-					);
-				}
-
-				echo '</fieldset>';
-				printf(
-					'<p><label>%s <input name="postIds" class="regular-text" value="%s" placeholder="12, 48"></label></p>',
-					esc_html__( 'Only these post IDs (optional):', 'blicks-connect' ),
-					esc_attr( implode( ', ', $profile->postIds() ) )
-				);
-				echo '<p class="description">' . esc_html__( 'Drafts only: the app can create drafts and edit unpublished posts; a person publishes. Live: it can also change published posts.', 'blicks-connect' ) . '</p>';
-			}
-
-			echo '</td></tr>';
-		}
+	/** What a built-in area covers; empty for an add-on area. */
+	private static function areaHelp( string $slug ): string {
+		return match ( $slug ) {
+			'content' => __( 'Posts, pages and other post types.', 'blicks-connect' ),
+			'design'  => __( 'Templates, template parts and global styles.', 'blicks-connect' ),
+			'menus'   => __( 'Navigation menus.', 'blicks-connect' ),
+			'media'   => __( 'The media library.', 'blicks-connect' ),
+			default   => '',
+		};
 	}
 
-	private static function summary( Profile $profile ): string {
-		if ( $profile->isEmpty() ) {
-			return __( 'Site info only', 'blicks-connect' );
-		}
-
-		$parts = [];
-
-		foreach ( Areas::all() as $slug => $area ) {
-			$level = $profile->level( $slug );
-
-			if ( Areas::OFF !== $level ) {
-				$parts[] = $area['label'] . ': ' . Areas::levelLabel( $level );
-			}
-		}
-
-		return implode( ' · ', $parts );
+	/** What one level of an area lets the app do, said under the area's buttons. */
+	private static function levelHelp( string $slug, string $level ): string {
+		return match ( $slug . ':' . $level ) {
+			'content:off'    => __( 'The app cannot see your posts.', 'blicks-connect' ),
+			'content:read'   => __( 'It can read posts, but not change them.', 'blicks-connect' ),
+			'content:drafts' => __( 'It can create drafts and edit unpublished posts. A person publishes.', 'blicks-connect' ),
+			'content:live'   => __( 'It can also change and publish live posts. Visitors see its edits at once.', 'blicks-connect' ),
+			'design:off'     => __( 'No access to templates or styles.', 'blicks-connect' ),
+			'design:read'    => __( 'It can read templates, template parts and styles.', 'blicks-connect' ),
+			'design:write'   => __( 'It can change templates, template parts and global styles.', 'blicks-connect' ),
+			'menus:off'      => __( 'No access to menus.', 'blicks-connect' ),
+			'menus:read'     => __( 'It can read menus.', 'blicks-connect' ),
+			'menus:write'    => __( 'It can change menus.', 'blicks-connect' ),
+			'media:off'      => __( 'No access to the media library.', 'blicks-connect' ),
+			'media:read'     => __( 'It can browse the media library.', 'blicks-connect' ),
+			'media:upload'   => __( 'It can also add images to the library.', 'blicks-connect' ),
+			default          => Areas::OFF === $level
+				? __( 'Off.', 'blicks-connect' )
+				: __( 'On, as the add-on that added this area defines it.', 'blicks-connect' ),
+		};
 	}
 
-	private static function status( Connection $connection, int $now ): string {
-		if ( $connection->paused ) {
-			return __( 'Paused', 'blicks-connect' );
-		}
-
+	/** @return array{0: string, 1: string} The badge tone and the status in words. */
+	private static function status( Connection $connection, int $now ): array {
 		if ( $connection->isExpired( $now ) ) {
-			return __( 'Expired', 'blicks-connect' );
+			return [ 'neutral', __( 'Expired', 'blicks-connect' ) ];
 		}
 
-		return $connection->expires > 0
-			/* translators: %s: how long until the connection expires, e.g. "3 weeks". */
-			? sprintf( __( 'Active · expires in %s', 'blicks-connect' ), human_time_diff( $now, $connection->expires ) )
-			: __( 'Active · no expiry', 'blicks-connect' );
+		if ( $connection->paused ) {
+			return [ 'warn', __( 'Paused', 'blicks-connect' ) ];
+		}
+
+		return [ 'success', __( 'Active', 'blicks-connect' ) ];
+	}
+
+	private static function expiry( Connection $connection, int $now ): string {
+		if ( $connection->expires <= 0 ) {
+			return __( 'No expiry', 'blicks-connect' );
+		}
+
+		return $connection->isExpired( $now )
+			/* translators: %s: how long ago, e.g. "5 days". */
+			? sprintf( __( 'Expired %s ago', 'blicks-connect' ), human_time_diff( $connection->expires, $now ) )
+			/* translators: %s: how long until it expires, e.g. "3 weeks". */
+			: sprintf( __( 'Expires in %s', 'blicks-connect' ), human_time_diff( $now, $connection->expires ) );
 	}
 }

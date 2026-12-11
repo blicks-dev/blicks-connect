@@ -195,14 +195,16 @@ final class Consent {
 			$query[ $key ] = isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ? wp_unslash( $_GET[ $key ] ) : '';
 		}
 
-		echo '<div class="wrap">';
-		echo '<h1>' . esc_html__( 'Connect an app', 'blicks-connect' ) . '</h1>';
+		echo '<div class="wrap"><hr class="wp-header-end"><div class="bc is-consent">';
 
 		$request = self::parse( $query );
 
 		if ( is_wp_error( $request ) ) {
-			echo '<div class="notice notice-error"><p>' . esc_html( $request->get_error_message() ) . '</p></div>';
-			printf( '<p><a href="%s">%s</a></p></div>', esc_url( Screen::pageUrl() ), esc_html__( 'Back to connections', 'blicks-connect' ) );
+			echo '<div class="bc-panel"><h1>' . esc_html__( 'Connect an app', 'blicks-connect' ) . '</h1></div>';
+			echo '<div class="bc-alert is-error" role="alert">';
+			Screen::icon( 'error' );
+			echo '<p>' . esc_html( $request->get_error_message() ) . '</p></div>';
+			printf( '<p><a class="bc-btn" href="%s">%s</a></p></div></div>', esc_url( Screen::pageUrl() ), esc_html__( 'Back to connections', 'blicks-connect' ) );
 
 			return;
 		}
@@ -212,23 +214,31 @@ final class Consent {
 		$scheme = (string) wp_parse_url( $request['redirectUri'], PHP_URL_SCHEME );
 		$where = '' !== $host ? $host : $scheme . ':';
 		$user = wp_get_current_user();
+		$initial = function_exists( 'mb_substr' ) ? mb_substr( $appName, 0, 1 ) : substr( $appName, 0, 1 );
 
-		echo '<div class="card" style="max-width:720px">';
+		echo '<div class="bc-stack">';
+		echo '<div class="bc-panel"><div class="bc-who">';
+		printf( '<div class="bc-tile" aria-hidden="true">%s</div><div>', esc_html( strtoupper( $initial ) ) );
+		/* translators: %s: the name the app gives itself. */
+		echo '<h1>' . esc_html( sprintf( __( '%s wants to connect', 'blicks-connect' ), $appName ) ) . '</h1>';
 		printf(
-			/* translators: 1: app name, 2: account name. */
-			'<p style="font-size:14px">' . esc_html__( '%1$s wants to connect to this site as %2$s.', 'blicks-connect' ) . '</p>',
-			'<strong>' . esc_html( $appName ) . '</strong>',
+			/* translators: %s: the WordPress account the app will act as. */
+			'<p>' . esc_html__( 'It will act as %s on this site.', 'blicks-connect' ) . '</p>',
 			'<strong>' . esc_html( $user->display_name ) . '</strong>'
 		);
+		echo '</div></div><ul class="bc-facts"><li>';
+		Screen::icon( 'back' );
 		printf(
 			/* translators: %s: where the app sends the user back to, a host name or app scheme. */
-			'<p>' . esc_html__( 'After you decide, you will be sent back to %s.', 'blicks-connect' ) . '</p>',
+			'<span>' . esc_html__( 'After you decide, you will be sent back to %s.', 'blicks-connect' ) . '</span>',
 			'<code>' . esc_html( $where ) . '</code>'
 		);
-		echo '<p>' . esc_html__( 'The name is what the app calls itself; anyone can choose any name. Approve only if you just started this from an app you trust.', 'blicks-connect' ) . '</p>';
-		echo '</div>';
+		echo '</li><li>';
+		Screen::icon( 'info' );
+		echo '<span>' . esc_html__( 'The name is what the app calls itself; anyone can choose any name. Approve only if you just started this from an app you trust.', 'blicks-connect' ) . '</span>';
+		echo '</li></ul></div>';
 
-		printf( '<form method="post" action="%s">', esc_url( Screen::pageUrl( [ 'view' => 'authorize' ] ) ) );
+		printf( '<form method="post" action="%s" class="bc-stack">', esc_url( Screen::pageUrl( [ 'view' => 'authorize' ] ) ) );
 		printf( '<input type="hidden" name="action" value="%s">', esc_attr( self::ACTION ) );
 		wp_nonce_field( self::ACTION );
 
@@ -236,20 +246,22 @@ final class Consent {
 			printf( '<input type="hidden" name="%s" value="%s">', esc_attr( $key ), esc_attr( $query[ $key ] ) );
 		}
 
-		echo '<table class="form-table" role="presentation"><tbody>';
+		Screen::renderAreas( Profile::none() );
+
+		echo '<div class="bc-panel"><h2>' . esc_html__( 'Connection', 'blicks-connect' ) . '</h2>';
 		printf(
-			'<tr><th><label for="bc-name">%s</label></th><td><input id="bc-name" name="name" class="regular-text" required value="%s"></td></tr>',
+			'<div class="bc-row"><label class="bc-label" for="bc-name">%s<span class="bc-help">%s</span></label><div><input type="text" id="bc-name" name="name" required value="%s"></div></div>',
 			esc_html__( 'Name', 'blicks-connect' ),
+			esc_html__( 'How it is listed under Blicks Connect.', 'blicks-connect' ),
 			esc_attr( $appName )
 		);
 		Screen::renderLifetime();
-		Screen::renderAreas( Profile::none() );
-		echo '</tbody></table>';
+		echo '</div>';
 
-		echo '<p class="submit">';
-		printf( '<button type="submit" name="approve" value="1" class="button button-primary">%s</button> ', esc_html__( 'Approve', 'blicks-connect' ) );
-		printf( '<button type="submit" name="deny" value="1" class="button">%s</button>', esc_html__( 'Deny', 'blicks-connect' ) );
-		echo '</p></form></div>';
+		echo '<div class="bc-actions">';
+		printf( '<button type="submit" name="approve" value="1" class="bc-btn is-primary">%s</button>', esc_html__( 'Approve', 'blicks-connect' ) );
+		printf( '<button type="submit" name="deny" value="1" class="bc-btn">%s</button>', esc_html__( 'Deny', 'blicks-connect' ) );
+		echo '</div></form></div></div></div>';
 	}
 
 	/**
