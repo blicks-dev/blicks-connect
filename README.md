@@ -5,7 +5,9 @@ Works on any WordPress 6.9+ site with PHP 8.1+; Blicks is not required.
 
 ## Install
 
-1. Download `blicks-connect.zip` from the [latest release](https://github.com/blicks-dev/blicks-connect/releases/latest).
+**[⬇ Download blicks-connect.zip](https://github.com/blicks-dev/blicks-connect/releases/latest/download/blicks-connect.zip)** (always the latest release)
+
+1. Download `blicks-connect.zip` with the link above, or from the [latest release](https://github.com/blicks-dev/blicks-connect/releases/latest) page.
 2. In WordPress, go to Plugins → Add New → Upload Plugin, choose the zip and activate it.
 3. Go to Settings → Blicks Connect and add a connection.
 
