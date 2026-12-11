@@ -4,7 +4,7 @@ Tags: mcp, ai, agents, abilities, permissions
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,11 @@ The block editor tells you which app is working on the page and pauses saving, s
 No. A connection's password works only on the Blicks Connect endpoint. It is refused on every other REST route and on XML-RPC.
 
 == Changelog ==
+
+= 0.4.0 =
+* Settings → Blicks Connect and the app consent screen are redesigned. Each access area shows its levels side by side and says what the chosen one allows; Live is marked.
+* The new password screen has a Copy button for each value and stays up until you leave it.
+* Recent activity shows each call as allowed, refused or an error, and can be narrowed to one connection.
 
 = 0.3.0 =
 * Block picker: a draft preview link lets an app on your own computer point at a block or try new wording in place. It answers only a window on the same computer; the blicks_connect_preview_picker filter turns it off.
