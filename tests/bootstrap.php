@@ -80,6 +80,23 @@ if ( ! function_exists( 'is_wp_error' ) ) {
 	}
 }
 
+/** For DraftPreview::open() and Picker: `$GLOBALS['blicks_connect_test_admin']` makes is_admin() true. */
+if ( ! function_exists( 'is_admin' ) ) {
+	function is_admin(): bool { // phpcs:ignore
+		return ! empty( $GLOBALS['blicks_connect_test_admin'] );
+	}
+	function absint( mixed $value ): int { // phpcs:ignore
+		return abs( (int) $value );
+	}
+	function nocache_headers(): void {} // phpcs:ignore
+	function add_filter( string $hook, mixed $callback, int $priority = 10, int $args = 1 ): bool { // phpcs:ignore
+		return true;
+	}
+	function wp_print_inline_script_tag( string $data, array $attributes = [] ): void { // phpcs:ignore
+		echo '<script id="' . $attributes['id'] . '">' . $data . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+}
+
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/tools/phpunit/vendor/autoload.php';
 
@@ -98,6 +115,17 @@ if ( ! class_exists( 'WP_Error' ) ) {
 
 		public function get_error_data(): mixed {
 			return $this->data;
+		}
+	}
+}
+
+if ( ! class_exists( 'WP_Query' ) ) {
+	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+	class WP_Query { // phpcs:ignore
+		public function __construct( private bool $main = true ) {}
+
+		public function is_main_query(): bool {
+			return $this->main;
 		}
 	}
 }

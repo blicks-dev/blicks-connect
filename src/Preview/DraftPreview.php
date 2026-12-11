@@ -32,6 +32,8 @@ use WP_Query;
  *
  * Signed with `wp_salt( 'nonce' ) . '|blicks-connect-preview'`: nothing is stored, and changing the site's
  * salts ends every link at once.
+ *
+ * A request it opens also carries the {@see Picker}, for a local app that frames the preview.
  */
 final class DraftPreview {
 
@@ -222,6 +224,7 @@ final class DraftPreview {
 		add_filter( 'redirect_canonical', '__return_false' );
 		add_filter( 'show_admin_bar', '__return_false' );
 		add_filter( 'posts_results', self::reveal( $postId ), 10, 2 );
+		Picker::arm();
 
 		if ( $variant instanceof WP_Post ) {
 			add_filter( 'the_content', self::swap( $postId, $variant->post_content ), PHP_INT_MIN );
@@ -271,6 +274,7 @@ final class DraftPreview {
 		add_filter( 'redirect_canonical', '__return_false' );
 		add_filter( 'show_admin_bar', '__return_false' );
 		add_filter( 'the_posts', self::swapPart( $partId, $variant->post_content ), 10, 2 );
+		Picker::arm();
 	}
 
 	/**

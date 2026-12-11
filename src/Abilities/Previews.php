@@ -12,6 +12,7 @@ namespace BlicksConnect\Abilities;
 use BlicksConnect\Connection;
 use BlicksConnect\Preview\DraftPreview;
 use BlicksConnect\Preview\EditorLink;
+use BlicksConnect\Preview\Picker;
 use BlicksConnect\VariantStore;
 use WP_Error;
 
@@ -27,6 +28,7 @@ final class Previews {
 	public static function register(): void {
 		add_action( 'init', [ EditorLink::class, 'open' ] );
 		add_action( 'pre_get_posts', [ DraftPreview::class, 'open' ] );
+		add_action( 'wp_footer', [ Picker::class, 'print' ], 99 );
 	}
 
 	public static function define(): void {

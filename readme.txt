@@ -60,6 +60,10 @@ No. An app builds alternatives as variants: private copies of the page that neve
 
 Not when it uses a draft. WordPress keeps no draft of a header, footer or template, so an app builds on a variant of it instead. The variant previews on a real page of your site, in place of the original, and only the app's preview link shows it. Nothing changes for visitors until the app puts it live, which needs the connection's design area set to write. Making a draft needs design read and content drafts. Drafts left untouched for 30 days are removed.
 
+= What is the script on a preview link? =
+
+A preview link carries a small script, the block picker, so an app on your own computer that shows the preview in a frame can let you point at a block ("this heading") or try new wording in place. It does nothing unless the window framing the page is on the same computer (127.0.0.1, localhost or [::1]); it saves nothing and sends nothing anywhere else. No other page of your site gets it. A developer can turn it off with the `blicks_connect_preview_picker` filter.
+
 = What if I open a page while an app is working on it? =
 
 The block editor tells you which app is working on the page and pauses saving, so you cannot overwrite its changes by accident. Choose Edit anyway to save regardless. When the app finishes, the editor offers to reload. The app's mark lapses after three minutes if the app stops without lifting it.
