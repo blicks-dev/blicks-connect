@@ -36,4 +36,7 @@ the release zip into `dist/`.
 
 ## Licence
 
-GPL-2.0-or-later. See [LICENSE](LICENSE).
+GPL-2.0-or-later, the same as WordPress: version 2 of the GNU GPL, or any later version. See
+[LICENSE](LICENSE) for the version 2 text. The release zip also carries
+[`wordpress/mcp-adapter`](https://github.com/WordPress/mcp-adapter), `wordpress/php-mcp-schema`
+and `automattic/jetpack-autoloader`, all under GPL-2.0-or-later.
