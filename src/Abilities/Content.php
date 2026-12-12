@@ -98,6 +98,12 @@ final class Content {
 							'type'    => 'integer',
 							'minimum' => 0,
 						],
+						'template' => [
+							'type'        => 'string',
+							'enum'        => [ 'full-width', 'theme' ],
+							'default'     => 'full-width',
+							'description' => 'Pages only: "full-width" uses Blicks\' full-width template when the site has it (no theme sidebar); "theme" keeps the theme\'s page layout.',
+						],
 					],
 					[ 'title' ]
 				),
@@ -253,7 +259,7 @@ final class Content {
 			return Registry::denyPost( __( 'The account this connection acts as cannot create that kind of post.', 'blicks-connect' ) );
 		}
 
-		$checked = Markup::check( (string) ( $input['content'] ?? '' ) );
+		$checked = Markup::check( (string) ( $input['content'] ?? '' ), $type );
 
 		if ( is_wp_error( $checked ) ) {
 			return Support::explain( $checked );
@@ -283,11 +289,31 @@ final class Content {
 			return $id;
 		}
 
+		$template = self::fullWidth( $type, (string) ( $input['template'] ?? 'full-width' ) );
+		if ( '' !== $template ) {
+			update_post_meta( $id, '_wp_page_template', $template );
+		}
+
 		return [
-			'id'     => $id,
+			'id'       => $id,
+			'template' => '' !== $template ? 'full-width' : 'theme',
 			'blocks' => $checked['blocks'],
 			'note'   => Support::savedNote( $checked['content'], $id ),
 		];
+	}
+
+	/**
+	 * Blicks' full-width page template for a new page, when asked for and the site's Blicks offers it
+	 * (Blicks 2.1, classic themes); '' to keep the theme's layout.
+	 */
+	public static function fullWidth( string $type, string $choice ): string {
+		if ( 'page' !== $type || 'theme' === $choice || ! class_exists( \Blicks\Core\FullWidth::class ) ) {
+			return '';
+		}
+
+		$slug = \Blicks\Core\FullWidth::TEMPLATE;
+
+		return isset( wp_get_theme()->get_page_templates( null, 'page' )[ $slug ] ) ? $slug : '';
 	}
 
 	/** @return array<string, mixed>|WP_Error */
@@ -302,7 +328,7 @@ final class Content {
 		$blocks = null;
 
 		if ( isset( $input['content'] ) ) {
-			$checked = Markup::check( (string) $input['content'] );
+			$checked = Markup::check( (string) $input['content'], VariantStore::is( $post ) ? (string) VariantStore::page( $post )?->post_type : $post->post_type );
 
 			if ( is_wp_error( $checked ) ) {
 				return Support::explain( $checked );
