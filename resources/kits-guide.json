@@ -1,0 +1,265 @@
+{
+	"$comment": "What code cannot read from Blicks Kits at runtime: when to use each Kits block and layout, and how they compose. kits-get-guide merges it with what is registered on the site (block types, their attributes and enums, Loop sources). Written against Blicks Kits feat/kits; keep it in step when Kits adds a block, layout or source. `tripSources` give their Loop's card a trip; `needsTrip` sources and every Kits block whose block type uses the `blicks/loopItem` context read the trip around them.",
+	"tripSources": [
+		"blicks-kits/trips"
+	],
+	"needsTrip": [
+		"blicks-kits/departures",
+		"blicks-kits/facts",
+		"blicks-kits/lines",
+		"blicks-kits/days"
+	],
+	"rules": [
+		"Kits blocks (blicks-kits/*) are dynamic: they save no HTML of their own, only their block comment around their inner Blicks blocks. Copy the example markup exactly and change attributes in the comments.",
+		"A block that shows one trip (Check availability, Book this trip, Price, Gallery, Trip info, What's included, Itinerary, Trip map) and a Loop over Departures, Trip facts, Cost lines or Itinerary days must sit inside a trip: a blicks/loop with source blicks-kits/trips (sourceArgs {\"which\":\"pick\",\"trip\":<id>} with limit 1 for one trip, {\"which\":\"this\"} on a trip page or template), or directly on the trip post type's page or a Single trip template. Elsewhere it renders nothing, and the markup check refuses it.",
+		"Get a real trip id (or slug) from kits-list-trips. Example markup picks trips 101/103 from Kits' demo data: replace them.",
+		"Several trip blocks for the same trip go inside one Trips Loop that picks it, one after the other (see the book-trip example: Check availability, then Book this trip).",
+		"Book this trip books the date picked in Check availability: put both in the same trip context, Check availability first.",
+		"Trip search, Trip filters, Trips heading and Trip section bar need no trip. Trip search sends visitors to the trips archive; Trip filters and Trips heading drive the Trips Loops on the same page whose sourceArgs has \"follow\":true.",
+		"A list of trips is a blicks/loop with source blicks-kits/trips and a starter card (starter-* examples), its fields bound with {\"source\":\"blicks/item\",\"args\":{\"key\":\"<field>\"}} in metadata.bindings. The same binding reads a field of the trip around a block inside a Trips Loop card.",
+		"A trip's own lists (itinerary, gallery, facts, includes, excludes, highlights, faq, reviews, departures) can also be a Loop inside a Trips card: source \"item\" with \"path\" the list name (starter-day, starter-photo, starter-question …).",
+		"Every attribute's type and allowed values are in site-list-blocks (with names); the markup check refuses a value outside them.",
+		"A Trips Loop may sit inside a Trips card: \"which\":\"related\" (limit 3) inside the trip's card lists related trips.",
+		"To give a Kits or Blicks block an id (a jump target for Trip section bar links or a Button's #url), set htmlAttributes [{\"name\": \"id\", \"value\": \"…\"}]; the MCP refuses an \"anchor\" attribute.",
+		"A section that should leave the page when its Loop has nothing: htmlAttributes [{\"name\":\"data-bk-needs-items\",\"value\":\"1\"}] on it. Not metadata.blicksKits.needsItems: the markup check refuses that.",
+		"On a single trip page: Gallery for the photos, Price for a price headline, Trip section bar for in-page navigation; Blicks blocks for the rest (badges, headings, FAQ and reviews as item Loops).",
+		"Kits' single-trip templates are kits-single-trip-classic (Classic, sticky booking) and kits-single-trip-planner (Planner: calendar and booking first); their body is a blicks/box with tag main.",
+		"One price headline, one calendar, one booking per view: Book this trip's card layouts already show the From price, a date step and the total, so never put a Price or Check availability block in the same column or card; don't restyle Kits blocks' insides (colours come from the design system)."
+	],
+	"blocks": {
+		"blicks-kits/trip-dates": {
+			"vertical": "travel",
+			"use": "Check availability: the trip's departure dates to pick one, with price and seats left. Put it before Book this trip.",
+			"layouts": {
+				"cards": "Date cards: a grid of date tiles. \"show\":\"list\" with the starter-date-tile card and its Loop settings in the Departures Loop.",
+				"list": "Date list (default): one row per date (starter-date-row card). Example trip-dates.",
+				"month": "Calendar: \"show\":\"month\", a month grid; \"months\" 4, 6 or 12 to browse. Keeps the Date list Loop (for phones and no script). Example trip-dates-month.",
+				"strip": "Compact strip: \"arrange\":\"strip\", \"count\":12, small chips (starter-date-chip card, Loop layout list).",
+				"table": "Table: \"arrange\":\"table\", rows like a price table (starter-date-table card)."
+			},
+			"keyAttributes": {
+				"show": "list or month",
+				"arrange": "\"\" (cards or rows, by the card), strip or table",
+				"count": "dates shown before More dates (1-24)",
+				"months": "month: 4, 6 or 12",
+				"price": "show each date's price",
+				"seats": "below (warn under seatsBelow), always or never",
+				"picking": "fill: picking a date fills Book this trip; show: dates only",
+				"none": "hide the block, or say so, when the trip has no dates"
+			},
+			"layoutAttribute": "show + arrange + the Departures Loop's card: switching a layout means writing that layout's inner Loop and card whole."
+		},
+		"blicks-kits/book-trip": {
+			"vertical": "travel",
+			"use": "Book this trip: a button that starts the travel plugin's booking on the date picked in Check availability, or an inline booking card.",
+			"layouts": {
+				"button": "Button (default): opens the travel plugin's own booking window. Example book-trip.",
+				"panel": "Inline booking: one step at a time inside a card, tabs keep each choice.",
+				"accordion": "Accordion steps: all steps stacked, each folds when done.",
+				"form": "Single-screen form: date, travellers and extras on one screen. Best for short, simple trips.",
+				"summary": "Summary only: prices and a button that unfolds the booking inside the card."
+			},
+			"keyAttributes": {
+				"withDate": "carry the date picked in Check availability",
+				"noDate": "open (book anyway) or ask (ask for a date first)",
+				"opens": "window or page",
+				"phone": "inplace, or stick: on phones a price bar stays at the bottom (the button layout: once the Button scrolls away; a card layout: whenever the card is off screen, with the From price before any choice)",
+				"extras": "card layouts: offer extra services",
+				"total": "card layouts: show the running total"
+			}
+		},
+		"blicks-kits/trip-info": {
+			"vertical": "travel",
+			"use": "The trip's facts, each drawn as the picture its kind calls for (day bars, a difficulty dial, the season wheel, seats), over a Trip facts Loop. Each layout lists its facts with its own card: switching a layout means writing that layout's inner Loop and card (trip-info-<layout> examples).",
+			"layouts": {
+				"passport": "Passport (default): the trip's facts as a passport page with stamps.",
+				"bento": "Bento: fact tiles of mixed sizes, the big ones drawn.",
+				"effort": "Effort & fit: difficulty dial and a self-check (questions).",
+				"season": "Season wheel: the year's months, best season marked (seasons).",
+				"deck": "Fact deck: one fact card at a time, swiped.",
+				"classic": "Classic: label and value rows (starter fact-row), for a spec sheet."
+			},
+			"keyAttributes": {
+				"icons": "show each fact's icon",
+				"units": "m or ft for altitude",
+				"visuals": "false keeps words and numbers only",
+				"compact": "smaller pictures and padding on phones (default true)",
+				"seasons": "12 entries, January first: \"\", best, monsoon or cold (WP Travel Engine has no field for it)",
+				"questions": "effort: the self-check questions; empty uses the defaults"
+			}
+		},
+		"blicks-kits/whats-included": {
+			"vertical": "travel",
+			"use": "What the price covers and what it does not (the trip's includes and excludes), over the Cost lines source.",
+			"layouts": {
+				"cost": "True cost (default): the price plus what travellers really pay on top.",
+				"days": "Day by day: each itinerary day's bed and meals, covered or not.",
+				"check": "Bring & pay: the excludes as a checklist travellers tick off.",
+				"value": "Value receipt: what the includes would cost booked one by one.",
+				"bundle": "Coverage bundle: one column per kind of cost.",
+				"cols": "Classic: included and not included side by side."
+			},
+			"keyAttributes": {
+				"summary": "show the summary line",
+				"amounts": "exact, round or hide",
+				"first": "lines shown before Show all"
+			}
+		},
+		"blicks-kits/itinerary": {
+			"vertical": "travel",
+			"use": "The trip day by day, each day a card of Blicks blocks over the Itinerary days source.",
+			"layouts": {
+				"journey": "Journey (default): days scroll beside a route panel. Best with altitude data.",
+				"glance": "At a glance: the whole trip as one strip of days; a day opens below.",
+				"ascent": "Acclimatise: sleeping altitude night by night against the safe-ascent guideline. For high-altitude treks.",
+				"planner": "Day planner: each day as a ribbon of hours, dated once a departure is picked.",
+				"stories": "Stories: one full-bleed day at a time.",
+				"classic": "Classic: a plain accordion. Use when the trip has little more than day titles and descriptions."
+			},
+			"keyAttributes": {
+				"open": "first, all or none days open",
+				"label": "day (Day 1) or date",
+				"altUnit": "m or ft",
+				"hide": "parts to leave out: meals, stay, altitude, walk, photos"
+			}
+		},
+		"blicks-kits/trip-map": {
+			"vertical": "travel",
+			"use": "The trip as a route of overnight stops, or the trip's own map. Self-closing: no inner blocks.",
+			"layouts": {
+				"transit": "Transit line (default): stops on a line coloured by altitude.",
+				"dates": "On your dates: the line dated from the departure picked in Check availability.",
+				"measured": "Measured: the highest night against famous peaks.",
+				"profile": "Strip + profile: stops above the altitude profile.",
+				"classic": "Classic: the trip's uploaded map, else its map embed."
+			},
+			"keyAttributes": {
+				"aspect": "auto, 16/9, 3/2, 4/3 or 1/1",
+				"caption": "text under the map"
+			}
+		},
+		"blicks-kits/trip-search": {
+			"vertical": "travel",
+			"use": "A search form (where, when, what, words) that sends visitors to the trips archive. For a home hero or the archive. Self-closing.",
+			"layouts": {
+				"bar": "Bar (default): fields in one row.",
+				"stacked": "Stacked: fields one under another, for a sidebar or narrow column."
+			},
+			"keyAttributes": {
+				"fields": "any of where, month, what, q, in order"
+			}
+		},
+		"blicks-kits/trip-filters": {
+			"vertical": "travel",
+			"use": "Filters that narrow the Trips Loops on the same page set to follow the page (sourceArgs follow: true). On a phone a sticky Filters bar opens them in a drawer. For a trips archive or listing page. Self-closing.",
+			"layouts": {},
+			"keyAttributes": {
+				"filters": "any of where, what, price, days, month, within (departs within), sale (on sale only)",
+				"look": "select, chips or list",
+				"apply": "change (at once) or button",
+				"sort": "offer a sort",
+				"count": "show how many trips match"
+			}
+		},
+		"blicks-kits/trips-heading": {
+			"vertical": "travel",
+			"use": "A Heading that says what the visitor sees once they filter or search (\"6 trips in Nepal\"), else keeps its own words. Wraps exactly one blicks/heading.",
+			"layouts": {},
+			"keyAttributes": {}
+		},
+		"blicks-kits/gallery": {
+			"vertical": "travel",
+			"use": "The trip around it in photos and video. Self-closing: no inner blocks. Use it for a trip page's hero or photo section instead of a Loop of images; in a Trips card (starter-photo-strip) as a swipe strip.",
+			"layouts": {
+				"stage": "Hero + rail (default): one large photo, the rest in a rail.",
+				"mosaic": "Mosaic: a grid of photos of mixed sizes.",
+				"film": "Filmstrip: a strip to swipe through.",
+				"days": "By day: the photos grouped by itinerary day.",
+				"video": "Video first: the trip's video, then the photos."
+			},
+			"keyAttributes": {
+				"open": "inline (opens large in place, default), dialog (full screen) or none (plain pictures, as in a Trips card)",
+				"tiles": "photos shown (1-5)",
+				"aspect": "3/2, 4/3, 16/9, 1/1 or own",
+				"captions": "show captions",
+				"dayPhotos": "days: add the itinerary days' photos",
+				"video": "include the trip's video"
+			}
+		},
+		"blicks-kits/price": {
+			"vertical": "travel",
+			"use": "What the trip around it costs. Self-closing. Follows the date picked in Check availability; a trip with no price reads Price on request.",
+			"layouts": {
+				"from": "From line (default): From price, the sale and was price, each traveller's price.",
+				"table": "Per traveller: a table per traveller type that totals the group."
+			},
+			"keyAttributes": {
+				"was": "show the was price on sale",
+				"badge": "amount, percent or off",
+				"others": "from: list the other travellers' prices",
+				"follow": "follow the picked date",
+				"askText": "text when there is no price",
+				"askLabel": "its link text",
+				"askUrl": "its link"
+			}
+		},
+		"blicks-kits/trip-sections": {
+			"vertical": "travel",
+			"use": "Trip section bar: links to the page's sections that stay at the top as the visitor scrolls, the current one marked. Self-closing, needs no trip. Use it instead of a sticky Box of ghost Buttons.",
+			"layouts": {},
+			"keyAttributes": {
+				"links": "[{label, target}]: target is a section's id (a Section's htmlAttributes id, or a Kits block's htmlAttributes id). Empty: every section with an id and an h2/h3.",
+				"sticky": "stay at the top (default true)",
+				"label": "the bar's accessible name"
+			}
+		}
+	},
+	"sources": {
+		"blicks-kits/trips": {
+			"use": "Trips. A list of trips, or one trip whose card holds the trip blocks.",
+			"sourceArgs": {
+				"which": "list (default), this (the trip the page shows), pick (one trip: trip), these (trips: a list of slugs, in order), related (trips sharing a destination or activity with the page's trip or the card's trip around it, most shared first, then rating)",
+				"trip": "pick: a trip id or slug from kits-list-trips",
+				"show": "list: all (default), featured or sale",
+				"orderBy": "list: featured (default), price, price-desc, next, rating, duration",
+				"destination": "list: a destination slug",
+				"activity": "list: an activity slug",
+				"tripType": "list: a trip type slug",
+				"follow": "list: true to follow the page's archive and Trip filters",
+				"preview": "this, related: the trip id the editor previews with"
+			}
+		},
+		"blicks-kits/departures": {
+			"use": "The trip's departure dates; what Check availability lists. Fields: date_label, status (few and full are the ones the starters style), seats_left, price_label …"
+		},
+		"blicks-kits/facts": {
+			"use": "The trip's facts; what Trip info lists. Fields: key, label, value, icon, group."
+		},
+		"blicks-kits/lines": {
+			"use": "The trip's cost includes and excludes; what What's included lists. Fields: kind, kind_label, text, category_label, amount_label …",
+			"sourceArgs": {
+				"kind": "inc or exc; both when unset"
+			}
+		},
+		"blicks-kits/days": {
+			"use": "The trip's itinerary days; what Itinerary lists."
+		},
+		"blicks-kits/places": {
+			"use": "Destinations, activities and trip types with their trip counts, for tiles and chips. Needs no trip.",
+			"sourceArgs": {
+				"which": "list (default), this, pick, these, totals",
+				"kind": "destination, activity or trip_type",
+				"inside": "list: this or all; top level when unset"
+			}
+		},
+		"blicks-kits/reviews": {
+			"use": "Travellers' reviews, across every trip or one. Needs no trip around it.",
+			"sourceArgs": {
+				"which": "list (default), this, pick",
+				"trip": "pick: a trip id",
+				"order": "best or newest",
+				"min": "3, 4 or 5 stars and up"
+			}
+		}
+	}
+}

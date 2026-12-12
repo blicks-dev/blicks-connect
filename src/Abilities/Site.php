@@ -65,7 +65,7 @@ final class Site {
 			'site-get-block-examples',
 			[
 				'label'       => __( 'Get block examples', 'blicks-connect' ),
-				'description' => __( 'Real saved markup for core blocks in common variations, captured from the block editor. Copy these shapes exactly when writing content: the editor rejects a block whose HTML differs from what it would write. Without names: the list of examples available.', 'blicks-connect' ),
+				'description' => __( 'Real saved markup for core blocks in common variations, captured from the block editor, and, with Blicks Kits active, for every Kits block and layout and its Loop starter cards. Copy these shapes exactly when writing content: the editor rejects a block whose HTML differs from what it would write. Without names: the list of examples available. Names may be example names or block names.', 'blicks-connect' ),
 				'area'        => '',
 				'level'       => '',
 				'readonly'    => true,
@@ -220,14 +220,20 @@ final class Site {
 		];
 	}
 
-	/** @return array{WordPress: string, examples: list<array{name: string, block: string, markup: string}>} */
+	/** @return array{WordPress: string, examples: list<array{name: string, block: string, description?: string, markup: string}>} */
 	private static function examples(): array {
 		$file = dirname( __DIR__, 2 ) . '/' . self::EXAMPLES;
 		$data = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A file inside the plugin.
 
-		return is_array( $data ) && isset( $data['examples'] ) ? $data : [
+		$data = is_array( $data ) && isset( $data['examples'] ) ? $data : [
 			'wordpress' => '',
 			'examples'  => [],
 		];
+
+		if ( Kits::available() ) {
+			$data['examples'] = array_merge( $data['examples'], Kits::examples() );
+		}
+
+		return $data;
 	}
 }

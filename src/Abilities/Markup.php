@@ -25,7 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - the write stays under {@see self::MAX_BLOCKS};
  * - there is no loose HTML between blocks (the editor would turn it into a Classic block);
  * - every block is registered on this site;
- * - attributes kept in the block comment have the types `block.json` declares.
+ * - attributes kept in the block comment have the types `block.json` declares;
+ * - with Blicks Kits active, a block that shows one trip has a trip around it ({@see Kits::problems()}).
  *
  * The content is then stored in WordPress's own serialisation, so the comment JSON is canonical.
  * Core's kses filters still run on save for an account without `unfiltered_html`;
@@ -36,13 +37,18 @@ final class Markup {
 
 	public const MAX_BLOCKS = 1500;
 
-	/** The result of a check: canonical markup and the number of blocks, or why it was refused. */
-	public static function check( string $content ): array|WP_Error {
+	/**
+	 * The result of a check: canonical markup and the number of blocks, or why it was refused.
+	 *
+	 * @param string $postType The post type written to, '' when unknown (a template part, a menu).
+	 */
+	public static function check( string $content, string $postType = '' ): array|WP_Error {
 		$blocks = parse_blocks( $content );
 		$problems = [];
 		$count = 0;
 
 		self::walk( $blocks, '', $problems, $count );
+		array_push( $problems, ...Kits::problems( $blocks, $postType ) );
 
 		if ( $count > self::MAX_BLOCKS ) {
 			/* translators: 1: number of blocks written, 2: the limit. */

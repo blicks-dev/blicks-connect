@@ -58,5 +58,6 @@ final class Plugin {
 		Abilities\Variants::define();
 		Abilities\Locks::define();
 		Abilities\Blicks::define();
+		Abilities\Kits::define();
 	}
 }

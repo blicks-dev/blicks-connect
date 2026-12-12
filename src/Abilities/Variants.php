@@ -99,7 +99,7 @@ final class Variants {
 		$blocks = null;
 
 		if ( isset( $input['content'] ) ) {
-			$checked = Markup::check( (string) $input['content'] );
+			$checked = Markup::check( (string) $input['content'], $page->post_type );
 
 			if ( is_wp_error( $checked ) ) {
 				return Support::explain( $checked );
@@ -149,7 +149,7 @@ final class Variants {
 			return $page;
 		}
 
-		$checked = Markup::check( $variant->post_content );
+		$checked = Markup::check( $variant->post_content, $page->post_type );
 
 		if ( is_wp_error( $checked ) ) {
 			return Support::explain( $checked );
