@@ -29,6 +29,7 @@ final class Plugin {
 
 		Audit::register();
 		Gate::register();
+		OpenRoutes::register();
 		VariantStore::register();
 		PostLock::register();
 		// On init, not now: the definitions hold translated labels, and loading translations
