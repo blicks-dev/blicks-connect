@@ -89,24 +89,106 @@ final class Endpoints {
 	}
 
 	/**
-	 * Answer the two discovery documents at the site root, before WordPress routes the request.
+	 * Answer the two discovery documents before WordPress routes the request.
+	 *
 	 * Both the bare paths and the path-suffixed forms clients derive from a resource or issuer
-	 * with a path are accepted.
+	 * with a path are accepted, but only for this site: on a subdirectory multisite every
+	 * `/.well-known/...` request lands on the main site, which must not describe itself when the
+	 * suffix names another site of the network. It hands that request to the site the suffix
+	 * names, when Blicks Connect is active there, and otherwise lets it fall through to a 404.
 	 */
 	public static function wellKnown(): void {
-		$uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
-		$home = untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
 
-		foreach ( [ '', $home ] as $prefix ) {
-			if ( str_starts_with( $path, $prefix . '/.well-known/oauth-protected-resource' ) ) {
-				self::sendJson( self::resourceMetadata() );
+		$doc = self::discoveryFor( $path, self::homePath(), self::resourcePath() );
+
+		if ( null === $doc && is_multisite() ) {
+			$doc = self::switchToNamedSite( $path );
+		}
+
+		if ( 'resource' === $doc ) {
+			self::sendJson( self::resourceMetadata() );
+		}
+
+		if ( 'server' === $doc ) {
+			self::sendJson( self::serverMetadata() );
+		}
+	}
+
+	/**
+	 * Which discovery document, if any, a request path asks this site for.
+	 *
+	 * @param string $path     The request path.
+	 * @param string $home     This site's home path, without a trailing slash (`''` at a domain root).
+	 * @param string $resource The MCP endpoint's path.
+	 * @return 'resource'|'server'|null
+	 */
+	public static function discoveryFor( string $path, string $home, string $resource ): ?string {
+		$names = [
+			'resource' => [ '/.well-known/oauth-protected-resource', $resource ],
+			'server'   => [ '/.well-known/oauth-authorization-server', $home ],
+		];
+
+		foreach ( $names as $doc => [ $name, $own ] ) {
+			// Under this site's own path (`/shop/.well-known/...`): the request reached this site.
+			if ( '' !== $home && str_starts_with( $path, $home . $name ) ) {
+				return $doc;
 			}
 
-			if ( str_starts_with( $path, $prefix . '/.well-known/oauth-authorization-server' ) ) {
-				self::sendJson( self::serverMetadata() );
+			// At the domain root, bare or suffixed: answer only for this site's own path.
+			if ( str_starts_with( $path, $name ) ) {
+				$suffix = untrailingslashit( substr( $path, strlen( $name ) ) );
+
+				if ( '' === $suffix || untrailingslashit( $own ) === $suffix ) {
+					return $doc;
+				}
 			}
 		}
+
+		return null;
+	}
+
+	/**
+	 * On a multisite, switch to the site a suffixed discovery path names, when Blicks Connect is
+	 * active there, and say which document it asked for.
+	 *
+	 * @return 'resource'|'server'|null
+	 */
+	private static function switchToNamedSite( string $path ): ?string {
+		foreach ( [ '/.well-known/oauth-protected-resource', '/.well-known/oauth-authorization-server' ] as $name ) {
+			if ( ! str_starts_with( $path, $name . '/' ) ) {
+				continue;
+			}
+
+			$host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+			$site = get_site_by_path( (string) preg_replace( '/:\d+$/', '', $host ), substr( $path, strlen( $name ) ) );
+
+			if ( ! $site || get_current_blog_id() === (int) $site->blog_id || ! self::activeOn( (int) $site->blog_id ) ) {
+				return null;
+			}
+
+			switch_to_blog( (int) $site->blog_id );
+
+			return self::discoveryFor( $path, self::homePath(), self::resourcePath() );
+		}
+
+		return null;
+	}
+
+	private static function activeOn( int $blogId ): bool {
+		$plugin = plugin_basename( BLICKS_CONNECT_FILE );
+		$network = (array) get_site_option( 'active_sitewide_plugins', [] );
+
+		return isset( $network[ $plugin ] ) || in_array( $plugin, (array) get_blog_option( $blogId, 'active_plugins', [] ), true );
+	}
+
+	private static function homePath(): string {
+		return untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+	}
+
+	private static function resourcePath(): string {
+		return untrailingslashit( (string) wp_parse_url( Server::url(), PHP_URL_PATH ) );
 	}
 
 	/** @param array<string, mixed> $body */
