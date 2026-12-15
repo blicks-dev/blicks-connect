@@ -53,6 +53,7 @@ final class Plugin {
 		Abilities\Site::define();
 		Abilities\Content::define();
 		Abilities\Design::define();
+		Abilities\SiteSetup::define();
 		Abilities\Media::define();
 		Abilities\Menus::define();
 		Abilities\Previews::define();

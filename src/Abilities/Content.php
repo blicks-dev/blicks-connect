@@ -109,13 +109,14 @@ final class Content {
 			'content-update',
 			[
 				'label'       => __( 'Update content', 'blicks-connect' ),
-				'description' => __( 'Change a post\'s title, excerpt or block markup. Content replaces the whole post body. A revision of the post as it was is saved first; its id is returned. Also writes a variant from variant-create, which keeps no revisions.', 'blicks-connect' ),
+				'description' => __( 'Change a post\'s title, slug, excerpt or block markup. Content replaces the whole post body. A revision of the post as it was is saved first; its id is returned. Also writes a variant from variant-create, which keeps no revisions.', 'blicks-connect' ),
 				'area'        => 'content',
 				'level'       => 'drafts',
 				'input'       => Support::object(
 					[
 						'id'      => $id,
 						'title'   => [ 'type' => 'string' ],
+						'slug'    => [ 'type' => 'string' ],
 						'content' => [ 'type' => 'string' ],
 						'excerpt' => [ 'type' => 'string' ],
 					],
@@ -320,8 +321,12 @@ final class Content {
 			$changes['post_excerpt'] = (string) $input['excerpt'];
 		}
 
+		if ( isset( $input['slug'] ) && '' !== sanitize_title( (string) $input['slug'] ) ) {
+			$changes['post_name'] = sanitize_title( (string) $input['slug'] );
+		}
+
 		if ( 1 === count( $changes ) ) {
-			return new WP_Error( 'blicks_connect_nothing', __( 'Give a title, excerpt or content to change.', 'blicks-connect' ), [ 'status' => 400 ] );
+			return new WP_Error( 'blicks_connect_nothing', __( 'Give a title, slug, excerpt or content to change.', 'blicks-connect' ), [ 'status' => 400 ] );
 		}
 
 		$revision = Support::snapshot( $post->ID );

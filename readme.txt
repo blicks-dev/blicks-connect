@@ -74,6 +74,10 @@ No. A connection's password works only on the Blicks Connect endpoint. It is ref
 
 == Changelog ==
 
+= 0.5.0 =
+* Setting up a whole site: an app with Site design write access can set the Blicks colours and fonts (site-styles-get, site-styles-set) and the site name and tagline (site-identity-set). Choosing the front page also needs live content access. All three need an administrator account.
+* content-update can change a post's slug.
+
 = 0.4.2 =
 * Apps can connect to sites whose REST API is closed to visitors by a security, maintenance or coming-soon plugin. Only Blicks Connect's own routes are opened; the rest of the REST API stays closed.
 
