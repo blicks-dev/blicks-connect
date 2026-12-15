@@ -4,7 +4,7 @@ Tags: mcp, ai, agents, abilities, permissions
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,9 @@ The block editor tells you which app is working on the page and pauses saving, s
 No. A connection's password works only on the Blicks Connect endpoint. It is refused on every other REST route and on XML-RPC.
 
 == Changelog ==
+
+= 0.4.2 =
+* Apps can connect to sites whose REST API is closed to visitors by a security, maintenance or coming-soon plugin. Only Blicks Connect's own routes are opened; the rest of the REST API stays closed.
 
 = 0.4.1 =
 * Multisite: on a network where sites live in subfolders, an app approving one site now finds that site's sign-in, not the main site's.
